@@ -1,0 +1,100 @@
+import {
+  BadgeCheck,
+  Banknote,
+  ChartLine,
+  FileText,
+  Gift,
+  LayoutDashboard,
+  Megaphone,
+  MousePointerClick,
+  Receipt,
+  ScrollText,
+  Settings,
+  ShieldExclamationPoint,
+  User,
+  UserCog,
+  Users,
+  Wallet,
+  Send,
+} from "lucide-react";
+import type * as React from "react";
+import type { AdminPermission } from "@/lib/types";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  permission?: AdminPermission;
+  exact?: boolean;
+}
+
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const ADMIN_NAV: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
+      { href: "/admin/analytics", label: "Click analytics", icon: MousePointerClick, permission: "REPORTS_VIEW" },
+    ],
+  },
+  {
+    label: "Management",
+    items: [
+      { href: "/admin/users", label: "Users", icon: Users, permission: "USERS_MANAGE" },
+      { href: "/admin/influencers", label: "Influencers", icon: BadgeCheck, permission: "INFLUENCERS_MANAGE" },
+      { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone, permission: "CAMPAIGNS_MANAGE" },
+      { href: "/admin/verifications", label: "Activity review", icon: FileText, permission: "VERIFICATIONS_MANAGE" },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { href: "/admin/wallets", label: "Wallets", icon: Wallet, permission: "WALLETS_MANAGE" },
+      { href: "/admin/withdrawals", label: "Withdrawals", icon: Banknote, permission: "WITHDRAWALS_MANAGE" },
+      { href: "/admin/payments", label: "Payment reports", icon: Receipt, permission: "REPORTS_VIEW" },
+    ],
+  },
+  {
+    label: "Trust & safety",
+    items: [
+      { href: "/admin/fraud", label: "Fraud monitoring", icon: ShieldExclamationPoint, permission: "FRAUD_MANAGE" },
+      { href: "/admin/audit-logs", label: "Audit logs", icon: ScrollText, permission: "AUDIT_VIEW" },
+    ],
+  },
+  {
+    label: "Configuration",
+    items: [
+      { href: "/admin/rewards", label: "Reward rules", icon: Gift, permission: "CONFIG_MANAGE" },
+      { href: "/admin/notifications", label: "Broadcast", icon: Send, permission: "NOTIFICATIONS_MANAGE" },
+      { href: "/admin/admins", label: "Admins & roles", icon: UserCog, permission: "ADMINS_MANAGE" },
+      { href: "/admin/settings", label: "System config", icon: Settings, permission: "CONFIG_MANAGE" },
+    ],
+  },
+];
+
+export const INFLUENCER_NAV: NavGroup[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/influencer", label: "Dashboard", icon: LayoutDashboard, exact: true },
+      { href: "/influencer/campaigns", label: "Campaigns", icon: Megaphone },
+      { href: "/influencer/reports", label: "Reports", icon: ChartLine },
+    ],
+  },
+  {
+    label: "Account",
+    items: [{ href: "/influencer/profile", label: "Profile", icon: User }],
+  },
+];
+
+/** Scopes for the admin top-bar search (each routes to a list page with `?q=`). */
+export const ADMIN_SEARCH_SCOPES: { href: string; label: string; permission: AdminPermission }[] = [
+  { href: "/admin/users", label: "Users", permission: "USERS_MANAGE" },
+  { href: "/admin/influencers", label: "Influencers", permission: "INFLUENCERS_MANAGE" },
+  { href: "/admin/campaigns", label: "Campaigns", permission: "CAMPAIGNS_MANAGE" },
+  { href: "/admin/wallets", label: "Wallets", permission: "WALLETS_MANAGE" },
+];
