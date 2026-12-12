@@ -9,6 +9,7 @@ import { CircleExclamationPoint, Smartphone, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { errorMessage, isApiError } from "@/lib/api";
 import { APP_DOWNLOAD_URL, APP_NAME } from "@/lib/config";
 import { homePathForRole, useAuth } from "@/providers/auth-provider";
@@ -117,7 +118,7 @@ export function LoginForm() {
             <Input id="email" type="email" autoComplete="email" placeholder="you@company.com" aria-invalid={!!errors.email} {...form.register("email")} />
           </Field>
           <Field label="Password" htmlFor="password" error={errors.password?.message}>
-            <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!errors.password} {...form.register("password")} />
+            <PasswordInput id="password" autoComplete="current-password" aria-invalid={!!errors.password} {...form.register("password")} />
           </Field>
           <Button type="submit" className="w-full" loading={isSubmitting}>
             Sign in

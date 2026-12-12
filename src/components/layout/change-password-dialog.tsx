@@ -7,7 +7,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { api, errorMessage } from "@/lib/api";
 
 const schema = z
@@ -61,13 +62,13 @@ export function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; on
             <DialogDescription>Used to sign in to the web dashboard.</DialogDescription>
           </DialogHeader>
           <Field label="Current password" htmlFor="cp-current" error={errors.currentPassword?.message}>
-            <Input id="cp-current" type="password" autoComplete="current-password" {...form.register("currentPassword")} />
+            <PasswordInput id="cp-current" autoComplete="current-password" {...form.register("currentPassword")} />
           </Field>
           <Field label="New password" htmlFor="cp-new" error={errors.newPassword?.message} hint="At least 8 characters with a letter and a number.">
-            <Input id="cp-new" type="password" autoComplete="new-password" aria-invalid={!!errors.newPassword} {...form.register("newPassword")} />
+            <PasswordInput id="cp-new" autoComplete="new-password" aria-invalid={!!errors.newPassword} {...form.register("newPassword")} />
           </Field>
           <Field label="Confirm new password" htmlFor="cp-confirm" error={errors.confirm?.message}>
-            <Input id="cp-confirm" type="password" autoComplete="new-password" aria-invalid={!!errors.confirm} {...form.register("confirm")} />
+            <PasswordInput id="cp-confirm" autoComplete="new-password" aria-invalid={!!errors.confirm} {...form.register("confirm")} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

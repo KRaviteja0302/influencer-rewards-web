@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, Input, Label, NativeSelect } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Checkbox, Switch } from "@/components/ui/misc";
 import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
@@ -121,7 +122,7 @@ function CreateAdminDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <Input id="ad-phone" type="tel" inputMode="tel" placeholder="9876543210" aria-invalid={!!errors.phone} {...form.register("phone")} />
             </Field>
             <Field label="Temporary password" htmlFor="ad-pw" error={errors.password?.message} hint="Share securely; ask them to change it after first login.">
-              <Input id="ad-pw" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
+              <PasswordInput id="ad-pw" autoComplete="new-password" aria-invalid={!!errors.password} {...form.register("password")} />
             </Field>
           </div>
           <div className="flex items-center justify-between rounded-lg border p-3">
