@@ -55,7 +55,7 @@ export function SubmissionsTable({
         </div>
       ),
     },
-    { key: "reward", header: "Reward", className: "tabular-nums", cell: (s) => formatINR(s.rewardPaise) },
+    { key: "reward", header: "Reward", className: "tabular-nums", cell: (s) => (Number(s.rewardPaise) > 0 ? formatINR(s.rewardPaise) : "No reward") },
     { key: "evidence", header: "Evidence", cell: (s) => <EvidenceGallery files={s.evidenceFiles ?? []} /> },
     { key: "submitted", header: "Submitted", cell: (s) => <span className="whitespace-nowrap">{formatDateTime(s.createdAt)}</span> },
     { key: "reviewed", header: "Reviewed", cell: (s) => <span className="whitespace-nowrap">{formatDateTime(s.reviewedAt)}</span> },

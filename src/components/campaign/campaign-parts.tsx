@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Camera, CircleCheck, Clock, CircleX, ExternalLink, Image as ImageIcon, MousePointerClick, Repeat, Users } from "lucide-react";
+import { CircleCheck, Clock, CircleX, ExternalLink, Image as ImageIcon, MousePointerClick, Repeat, Users } from "lucide-react";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/misc";
 import { formatDate, formatINR, formatNumber, formatPercent, humanize, toPaise } from "@/lib/format";
 import type { Activity, Campaign, CampaignBudget, CampaignStats } from "@/lib/types";
+import { PlatformLabel } from "./platform-label";
 import { cn } from "@/lib/utils";
 
 export function CampaignThumb({ src, className }: { src: string | null | undefined; className?: string }) {
@@ -191,10 +192,10 @@ export function CampaignOverview({ campaign }: { campaign: Campaign }) {
               <dd className="font-medium">{formatDate(campaign.endDate)}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Reel</dt>
+              <dt className="text-muted-foreground">Link</dt>
               <dd>
                 <a href={campaign.reelUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                  <Camera className="size-3.5" /> Open reel <ExternalLink className="size-3" />
+                  <PlatformLabel platform={campaign.platform} open /> <ExternalLink className="size-3" />
                 </a>
               </dd>
             </div>

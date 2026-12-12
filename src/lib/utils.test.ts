@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { diffJson } from "@/components/shared/json-diff";
-import { INSTAGRAM_PROFILE_REGEX, isValidReelUrl, toCsv } from "./utils";
+import { detectPlatform } from "./campaign-platform";
+import { INSTAGRAM_PROFILE_REGEX, toCsv } from "./utils";
 
-describe("isValidReelUrl", () => {
+describe("detectPlatform", () => {
   it.each([
-    "https://www.instagram.com/reel/Cx12_ab-Z/",
-    "https://instagram.com/reel/Cx12ab",
-    "https://www.instagram.com/p/ABC123/?igsh=xyz",
-    "https://www.instagram.com/reels/ABC123/",
-  ])("accepts %s", (url) => expect(isValidReelUrl(url)).toBe(true));
+    ["https://www.instagram.com/reel/Cx12_ab-Z/", "INSTAGRAM"],
+    ["https://www.instagram.com/p/ABC123/?igsh=xyz", "INSTAGRAM"],
+    ["https://youtube.com/shorts/abc", "YOUTUBE"],
+    ["https://youtu.be/abc?si=1", "YOUTUBE"],
+    ["https://www.facebook.com/share/r/abc/", "FACEBOOK"],
+    ["https://maps.app.goo.gl/abc", "GOOGLE_REVIEW"],
+    ["https://g.page/r/abc/review", "GOOGLE_REVIEW"],
+  ])("%s is %s", (url, platform) => expect(detectPlatform(url)).toBe(platform));
 
-  it.each(["https://www.instagram.com/someuser/", "https://youtube.com/shorts/abc", "instagram.com/reel/abc", "https://evil.com/instagram.com/reel/abc"])(
-    "rejects %s",
-    (url) => expect(isValidReelUrl(url)).toBe(false),
-  );
+  it.each([
+    "https://www.instagram.com/someuser/",
+    "instagram.com/reel/abc",
+    "https://evil.com/instagram.com/reel/abc",
+    "https://www.youtube.com/redirect?q=https://evil.com",
+    "https://www.google.com/url?q=https://evil.com",
+  ])("rejects %s", (url) => expect(detectPlatform(url)).toBeNull());
 
   it("validates profile URLs", () => {
     expect(INSTAGRAM_PROFILE_REGEX.test("https://www.instagram.com/some.handle/")).toBe(true);

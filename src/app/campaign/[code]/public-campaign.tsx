@@ -3,8 +3,9 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, CircleExclamationPoint, Gift, Smartphone, Sparkles } from "lucide-react";
+import { CircleExclamationPoint, Gift, Smartphone, Sparkles } from "lucide-react";
 import { CampaignThumb } from "@/components/campaign/campaign-parts";
+import { PlatformLabel } from "@/components/campaign/platform-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -128,7 +129,7 @@ export function PublicCampaign() {
               ) : null}
 
               <Button size="lg" className="w-full" onClick={openReel} loading={opening}>
-                <Camera /> Open Instagram Reel
+                <PlatformLabel platform={campaign.platform} open />
               </Button>
               {clickError && (
                 <p role="alert" className="text-center text-sm text-destructive">
@@ -140,7 +141,7 @@ export function PublicCampaign() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      <Gift className="size-4 text-primary" /> Earn rewards
+                      <Gift className="size-4 text-primary" /> {maxEarn > 0 ? "Earn rewards" : "What to do"}
                     </p>
                     {maxEarn > 0 && <Badge variant="success">Up to {formatINR(maxEarn)}</Badge>}
                   </div>
@@ -151,7 +152,7 @@ export function PublicCampaign() {
                           <p className="font-medium">{a.title}</p>
                           <p className="text-xs text-muted-foreground">{humanize(a.type)}</p>
                         </div>
-                        <span className="shrink-0 font-semibold tabular-nums">{formatINR(a.rewardPaise)}</span>
+                        <span className="shrink-0 font-semibold tabular-nums">{Number(a.rewardPaise) > 0 ? formatINR(a.rewardPaise) : "No reward"}</span>
                       </li>
                     ))}
                   </ul>
@@ -168,9 +169,11 @@ export function PublicCampaign() {
               <div className="flex gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
                 <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" />
                 <div>
-                  <p className="font-medium">Get the app to claim rewards</p>
+                  <p className="font-medium">{maxEarn > 0 ? "Get the app to claim rewards" : "Get the app to send your screenshot"}</p>
                   <p className="text-muted-foreground">
-                    Rewards are claimed in the {APP_NAME} mobile app: complete the activities, upload your proof, and withdraw to UPI once verified.
+                    {maxEarn > 0
+                      ? `Rewards are claimed in the ${APP_NAME} mobile app: complete the activities, upload your proof, and withdraw to UPI once verified.`
+                      : `Open this campaign in the ${APP_NAME} mobile app and upload a screenshot when you are done.`}
                   </p>
                   {APP_DOWNLOAD_URL && (
                     <Button asChild size="sm" variant="outline" className="mt-2">

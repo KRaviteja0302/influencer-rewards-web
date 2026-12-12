@@ -205,7 +205,7 @@ function CampaignDetail({ id }: { id: string }) {
             onRetry={() => linksQ.refetch()}
             toolbar={
               <>
-                <p className="text-sm text-muted-foreground">Share these links instead of the raw reel URL so every click is counted.</p>
+                <p className="text-sm text-muted-foreground">Share these links instead of the original link so every click is counted.</p>
                 <Button size="sm" onClick={() => setLinkOpen(true)} disabled={!canShare && c.status !== "PENDING_APPROVAL"}>
                   <Plus /> Generate link
                 </Button>

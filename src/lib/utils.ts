@@ -5,17 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Instagram reel / post URL, e.g. https://www.instagram.com/reel/Cx12_ab/ */
-export const REEL_URL_REGEX = /^https?:\/\/(www\.)?instagram\.com\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?(\?.*)?$/i;
-
 /** Instagram profile URL, e.g. https://instagram.com/some.handle */
 export const INSTAGRAM_PROFILE_REGEX = /^https?:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?(\?.*)?$/i;
 
 export const INSTAGRAM_HANDLE_REGEX = /^@?[A-Za-z0-9._]{1,30}$/;
-
-export function isValidReelUrl(url: string): boolean {
-  return REEL_URL_REGEX.test(url.trim());
-}
 
 export function instagramProfileUrl(handle: string): string {
   return `https://www.instagram.com/${handle.replace(/^@/, "")}/`;

@@ -1,3 +1,5 @@
+import type { CampaignPlatform } from "./campaign-platform";
+
 /**
  * Types mirroring docs/API_CONTRACT.md and backend/prisma/schema.prisma.
  * Money is always an integer number of paise. Dates are ISO-8601 UTC strings.
@@ -238,7 +240,9 @@ export interface Campaign {
   description: string;
   instructions: string | null;
   imageUrl: string | null;
+  /** Post, video or review link of any supported platform. */
   reelUrl: string;
+  platform?: CampaignPlatform;
   status: CampaignStatus;
   rejectionReason: string | null;
   startDate: string;
@@ -298,7 +302,7 @@ export interface Submission {
   createdAt: string;
   evidenceFiles: EvidenceFile[];
   activity: { id: string; type: ActivityType; title: string };
-  campaign: { id: string; title: string; imageUrl: string | null };
+  campaign: { id: string; title: string; imageUrl: string | null; platform?: CampaignPlatform };
   user?: UserSummary;
   duplicateEvidence?: boolean;
 }

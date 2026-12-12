@@ -5,7 +5,7 @@ import { PublicCampaign } from "./public-campaign";
 
 export const metadata: Metadata = {
   title: "Campaign",
-  description: "Watch the reel and earn rewards for taking part.",
+  description: "Open the campaign link and take part.",
   robots: { index: false, follow: false },
 };
 

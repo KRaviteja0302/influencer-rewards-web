@@ -23,6 +23,7 @@ import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { useListState } from "@/hooks/use-list-state";
 import { api } from "@/lib/api";
 import { formatDateTime, formatINR, formatRelative, humanize } from "@/lib/format";
+import { PlatformLabel } from "@/components/campaign/platform-label";
 import { SUBMISSION_STATUSES, type Submission, type SubmissionStatus } from "@/lib/types";
 
 interface VerificationLog {
@@ -88,6 +89,9 @@ function SubmissionCard({
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={s.status} />
             {s.duplicateEvidence && <DuplicateEvidenceBadge />}
+            <Badge variant="secondary">
+              <PlatformLabel platform={s.campaign?.platform} />
+            </Badge>
             <Badge variant="secondary">{humanize(s.activity?.type)}</Badge>
             <span className="text-xs text-muted-foreground" title={formatDateTime(s.createdAt)}>
               Submitted {formatRelative(s.createdAt)}
@@ -107,21 +111,23 @@ function SubmissionCard({
               <p className="mb-1 text-xs text-muted-foreground">User</p>
               <UserCell user={s.user} />
             </div>
-            <div>
-              <p className="mb-1 text-xs text-muted-foreground">Instagram username (claimed)</p>
-              {s.instagramUsername ? (
-                <a
-                  href={`https://www.instagram.com/${s.instagramUsername.replace(/^@/, "")}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-primary hover:underline"
-                >
-                  @{s.instagramUsername.replace(/^@/, "")}
-                </a>
-              ) : (
-                <span className="text-muted-foreground">Not provided</span>
-              )}
-            </div>
+            {(s.campaign?.platform ?? "INSTAGRAM") === "INSTAGRAM" && (
+              <div>
+                <p className="mb-1 text-xs text-muted-foreground">Instagram username (claimed)</p>
+                {s.instagramUsername ? (
+                  <a
+                    href={`https://www.instagram.com/${s.instagramUsername.replace(/^@/, "")}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary hover:underline"
+                  >
+                    @{s.instagramUsername.replace(/^@/, "")}
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">Not provided</span>
+                )}
+              </div>
+            )}
           </div>
           {s.note && (
             <div className="rounded-lg bg-muted/60 p-3 text-sm">
@@ -140,7 +146,7 @@ function SubmissionCard({
         <div className="flex shrink-0 flex-row items-center justify-between gap-2 border-t pt-3 lg:w-48 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
           <div className="lg:mb-2">
             <p className="text-xs text-muted-foreground">Reward</p>
-            <p className="text-xl font-semibold tabular-nums">{formatINR(s.rewardPaise)}</p>
+            <p className="text-xl font-semibold tabular-nums">{Number(s.rewardPaise) > 0 ? formatINR(s.rewardPaise) : "No reward"}</p>
           </div>
           <div className="flex gap-2 lg:flex-col">
             {s.status === "PENDING" && (
@@ -172,7 +178,7 @@ function ReviewQueue({ campaignId }: { campaignId: string }) {
 
   const invalidate = ["/admin/submissions", "/admin/dashboard", "/admin/campaigns", "/admin/fraud-flags"];
   const approve = useApiAction((v: { id: string; note?: string }) => api.post(`/admin/submissions/${v.id}/approve`, { note: v.note || undefined }), {
-    success: "Submission approved — reward credited",
+    success: "Submission approved",
     invalidate,
   });
   const reject = useApiAction((v: { id: string; reason: string }) => api.post(`/admin/submissions/${v.id}/reject`, { reason: v.reason }), {
@@ -233,7 +239,9 @@ function ReviewQueue({ campaignId }: { campaignId: string }) {
         description={
           approving ? (
             <>
-              {formatINR(approving.rewardPaise)} will be credited to the user&apos;s wallet and deducted from the campaign budget.
+              {Number(approving.rewardPaise) > 0
+                ? `${formatINR(approving.rewardPaise)} will be credited to the user's wallet and deducted from the campaign budget.`
+                : "This is a Google review screenshot. No reward is paid."}
               {approving.duplicateEvidence && <span className="mt-2 block font-medium text-destructive">Warning: this evidence was also used in another submission.</span>}
             </>
           ) : undefined
@@ -242,7 +250,7 @@ function ReviewQueue({ campaignId }: { campaignId: string }) {
         placeholder="Optional internal note"
         required={false}
         destructive={false}
-        confirmLabel="Approve & credit"
+        confirmLabel={Number(approving?.rewardPaise) > 0 ? "Approve & credit" : "Approve"}
         onSubmit={async (note) => {
           if (!approving) return;
           await approve.mutateAsync({ id: approving.id, note });
