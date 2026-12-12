@@ -381,6 +381,58 @@ export interface RewardRule {
   isEnabled: boolean;
 }
 
+export type PackageTheme = "VIOLET" | "SUNSET" | "OCEAN" | "EMERALD" | "NIGHT" | "GOLD";
+
+/** Body for creating or replacing a package. */
+export interface PackageInput {
+  name: string;
+  tagline: string | null;
+  pricePaise: Paise;
+  durationDays: number;
+  features: string[];
+  badge: string | null;
+  theme: PackageTheme;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface Package extends PackageInput {
+  id: string;
+}
+
+export type PackageRequestStatus = "PENDING" | "ACTIVE" | "REJECTED" | "CANCELLED" | "EXPIRED";
+
+export interface PackageRequest {
+  id: string;
+  packageId: string | null;
+  packageName: string;
+  pricePaise: Paise;
+  durationDays: number;
+  status: PackageRequestStatus;
+  rejectionReason: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+  user?: UserSummary;
+}
+
+export type BannerPlatform = "GOOGLE_REVIEW" | "YOUTUBE" | "FACEBOOK" | "INSTAGRAM_REELS" | "GENERAL";
+
+/** Body for creating or replacing a banner. */
+export interface BannerInput {
+  platform: BannerPlatform;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface Banner extends BannerInput {
+  id: string;
+}
+
 export interface SystemConfigEntry {
   key: string;
   value: unknown;

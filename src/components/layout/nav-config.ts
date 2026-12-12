@@ -3,10 +3,12 @@ import {
   Banknote,
   ChartLine,
   FileText,
+  GalleryHorizontal,
   Gift,
   LayoutDashboard,
   Megaphone,
   MousePointerClick,
+  Package,
   Receipt,
   ScrollText,
   Settings,
@@ -48,6 +50,13 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/influencers", label: "Influencers", icon: BadgeCheck, permission: "INFLUENCERS_MANAGE" },
       { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone, permission: "CAMPAIGNS_MANAGE" },
       { href: "/admin/verifications", label: "Activity review", icon: FileText, permission: "VERIFICATIONS_MANAGE" },
+    ],
+  },
+  {
+    label: "App content",
+    items: [
+      { href: "/admin/packages", label: "Packages", icon: Package, permission: "CONFIG_MANAGE" },
+      { href: "/admin/banners", label: "Banners", icon: GalleryHorizontal, permission: "CONFIG_MANAGE" },
     ],
   },
   {

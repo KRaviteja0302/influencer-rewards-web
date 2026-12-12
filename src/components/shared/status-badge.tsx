@@ -13,6 +13,7 @@ const VARIANTS: Record<string, BadgeVariant> = {
   APPROVED: "success",
   REJECTED: "destructive",
   // campaign
+  EXPIRED: "secondary",
   DRAFT: "secondary",
   PENDING_APPROVAL: "warning",
   PAUSED: "secondary",

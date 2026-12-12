@@ -231,6 +231,7 @@ export function createApiClient(opts: ApiClientOptions) {
       request<T>(path, { method: "PUT", body: body ?? {}, ...extra }),
     patch: <T>(path: string, body?: unknown, extra?: Omit<RequestOptions, "method" | "body">) =>
       request<T>(path, { method: "PATCH", body: body ?? {}, ...extra }),
+    delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
     upload: <T>(path: string, formData: FormData, extra?: Omit<RequestOptions, "method" | "formData">) =>
       request<T>(path, { method: "POST", formData, ...extra }),
     refreshTokens,
