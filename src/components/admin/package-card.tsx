@@ -13,7 +13,10 @@ export const PACKAGE_THEMES: Record<PackageTheme, { label: string; gradient: str
   GOLD: { label: "Gold", gradient: "linear-gradient(135deg, #713F12, #A16207)" },
 };
 
-export type PackageCardData = Pick<Package, "name" | "tagline" | "pricePaise" | "durationDays" | "features" | "badge" | "theme">;
+export type PackageCardData = Pick<Package, "name" | "tagline" | "pricePaise" | "durationDays" | "maxLiveCampaigns" | "features" | "badge" | "theme">;
+
+/** Same wording as the server, which puts this line first on the cards in the app. */
+export const liveCampaignsLabel = (max: number | null) => (max === null ? "Unlimited live campaigns" : `${max} live ${max === 1 ? "campaign" : "campaigns"}`);
 
 export function PackageCard({ pkg, className }: { pkg: PackageCardData; className?: string }) {
   const price = toPaise(pkg.pricePaise);
@@ -34,7 +37,7 @@ export function PackageCard({ pkg, className }: { pkg: PackageCardData; classNam
         </span>
       </p>
       <ul className="mt-4 space-y-2 text-sm">
-        {pkg.features.map((f, i) => (
+        {[liveCampaignsLabel(pkg.maxLiveCampaigns), ...pkg.features].map((f, i) => (
           <li key={i} className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span className="min-w-0 break-words">{f}</span>

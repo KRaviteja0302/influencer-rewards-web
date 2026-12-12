@@ -92,7 +92,7 @@ function CampaignDetail({ id }: { id: string }) {
   const linksQ = useApiQuery<CampaignLink[]>(`/campaigns/${id}/links`);
   const subsQ = useApiQuery<Submission[]>(`/campaigns/${id}/submissions`, { status: subStatus || undefined, page: subPage, limit: 10 });
 
-  const invalidate = [`/campaigns/${id}`, "/campaigns/mine", "/influencers/me/dashboard"];
+  const invalidate = [`/campaigns/${id}`, "/campaigns/mine", "/influencers/me/dashboard", "/packages/me"];
   const action = useApiAction((a: "pause" | "resume" | "cancel") => api.post<Campaign>(`/campaigns/${id}/${a}`), {
     success: (r) => (r.data?.status === "PAUSED" ? "Campaign paused" : r.data?.status === "CANCELLED" ? "Campaign cancelled" : "Campaign resumed"),
     invalidate,
@@ -170,6 +170,12 @@ function CampaignDetail({ id }: { id: string }) {
       {c.status === "PENDING_APPROVAL" && (
         <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
           Your campaign is awaiting admin approval. You can still edit it until it&apos;s approved.
+        </div>
+      )}
+
+      {c.hiddenByPackage && (
+        <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+          Users cannot see this campaign now, because your package does not cover it. Choose or renew a package in the mobile app.
         </div>
       )}
 

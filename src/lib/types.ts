@@ -252,6 +252,8 @@ export interface Campaign {
   budget: CampaignBudget | null;
   activities: Activity[];
   links?: CampaignLink[];
+  /** Owner / admin detail: users cannot see it because the package ended or is too small. */
+  hiddenByPackage?: boolean;
   stats?: CampaignStats;
 }
 
@@ -393,6 +395,8 @@ export interface PackageInput {
   tagline: string | null;
   pricePaise: Paise;
   durationDays: number;
+  /** Campaigns that may be live at one time, null = unlimited. */
+  maxLiveCampaigns: number | null;
   features: string[];
   badge: string | null;
   theme: PackageTheme;
@@ -412,12 +416,21 @@ export interface PackageRequest {
   packageName: string;
   pricePaise: Paise;
   durationDays: number;
+  maxLiveCampaigns: number | null;
   status: PackageRequestStatus;
   rejectionReason: string | null;
   startsAt: string | null;
   endsAt: string | null;
   createdAt: string;
   user?: UserSummary;
+}
+
+/** GET /packages/me */
+export interface MyPackage {
+  active: PackageRequest | null;
+  latest: PackageRequest | null;
+  /** `max` is 0 without a running package and null when unlimited. */
+  campaigns?: { packageName: string | null; live: number; max: number | null; canCreate: boolean };
 }
 
 export type BannerPlatform = "GOOGLE_REVIEW" | "YOUTUBE" | "FACEBOOK" | "INSTAGRAM_REELS" | "GENERAL";

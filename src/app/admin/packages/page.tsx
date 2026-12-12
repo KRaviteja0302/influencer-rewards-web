@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { BadgeCheck, CircleX, Package as PackageIcon, Pencil, Plus, Trash2 } from "lucide-react";
-import { PackageCard } from "@/components/admin/package-card";
+import { PackageCard, liveCampaignsLabel } from "@/components/admin/package-card";
 import { PackageFormDialog } from "@/components/admin/package-form-dialog";
 import { RequirePermission } from "@/components/layout/guards";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -22,8 +22,8 @@ import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import type { Package, PackageInput, PackageRequest, PackageRequestStatus } from "@/lib/types";
 
 function toInput(p: Package): PackageInput {
-  const { name, tagline, pricePaise, durationDays, features, badge, theme, sortOrder, isActive } = p;
-  return { name, tagline, pricePaise, durationDays, features, badge, theme, sortOrder, isActive };
+  const { name, tagline, pricePaise, durationDays, maxLiveCampaigns, features, badge, theme, sortOrder, isActive } = p;
+  return { name, tagline, pricePaise, durationDays, maxLiveCampaigns, features, badge, theme, sortOrder, isActive };
 }
 
 function PackageGrid({ onEdit, onCreate }: { onEdit: (p: Package) => void; onCreate: () => void }) {
@@ -117,7 +117,7 @@ function RequestsTable() {
         <div>
           <p className="font-medium">{r.packageName}</p>
           <p className="text-xs text-muted-foreground">
-            {formatINR(r.pricePaise)} · {r.durationDays} days
+            {formatINR(r.pricePaise)} · {r.durationDays} days · {liveCampaignsLabel(r.maxLiveCampaigns).toLowerCase()}
           </p>
         </div>
       ),
