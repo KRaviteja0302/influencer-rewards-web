@@ -59,6 +59,52 @@ function PricesCard({ fees }: { fees: Record<CampaignPlatform, number> }) {
   );
 }
 
+const REWARD_PLATFORMS: CampaignPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK"];
+
+function RewardsCard({ rewards }: { rewards: Partial<Record<CampaignPlatform, number>> }) {
+  const [values, setValues] = React.useState(
+    () => Object.fromEntries(REWARD_PLATFORMS.map((p) => [p, paiseToRupeesInput(rewards[p] ?? 1000)])) as Record<CampaignPlatform, string>,
+  );
+  const [errors, setErrors] = React.useState<Partial<Record<CampaignPlatform, string>>>({});
+  const save = useApiAction((value: Record<string, number>) => api.put("/admin/config/campaign.rewardsPaise", { value }), { success: "Rewards saved", invalidate });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const out: Record<string, number> = {};
+    const errs: Partial<Record<CampaignPlatform, string>> = {};
+    for (const p of REWARD_PLATFORMS) {
+      const paise = rupeesToPaise(values[p]);
+      if (paise === null || paise < 100 || paise > 100_000) errs[p] = "Enter ₹1 to ₹1,000";
+      else out[p] = paise;
+    }
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) save.mutate(out);
+  };
+
+  return (
+    <Card>
+      <form onSubmit={submit} noValidate>
+        <CardHeader>
+          <CardTitle>Reward per user</CardTitle>
+          <CardDescription>Paid to each user when you approve their proof. Used for new campaigns. Google reviews are never paid.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          {REWARD_PLATFORMS.map((p) => (
+            <Field key={p} label={PLATFORM_LABELS[p].label} htmlFor={`reward-${p}`} error={errors[p]}>
+              <RupeeInput id={`reward-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
+            </Field>
+          ))}
+          <div className="sm:col-span-3">
+            <Button type="submit" loading={save.isPending}>
+              Save rewards
+            </Button>
+          </div>
+        </CardContent>
+      </form>
+    </Card>
+  );
+}
+
 function ReceiverCard({ receiver }: { receiver: PaymentReceiver }) {
   const [form, setForm] = React.useState(receiver);
   const [error, setError] = React.useState<string>();
@@ -112,6 +158,9 @@ function PricesContent() {
     <div className="grid gap-6 lg:grid-cols-2">
       <PricesCard fees={fees} />
       <ReceiverCard receiver={receiver} />
+      <div className="lg:col-span-2">
+        <RewardsCard rewards={(get("campaign.rewardsPaise") ?? {}) as Partial<Record<CampaignPlatform, number>>} />
+      </div>
     </div>
   );
 }
@@ -119,7 +168,7 @@ function PricesContent() {
 export default function PricesPage() {
   return (
     <RequirePermission permission="CONFIG_MANAGE">
-      <PageHeader title="Prices & payment" description="Set the price per campaign link and where influencers pay to add money." />
+      <PageHeader title="Prices & payment" description="Set the price per campaign link, the reward per user, and where influencers pay to add money." />
       <PricesContent />
     </RequirePermission>
   );
