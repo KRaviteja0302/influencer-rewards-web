@@ -11,6 +11,7 @@ import { Dialog, DialogDescription, DialogTitle, SheetContent } from "@/componen
 import { Avatar, Separator, Skeleton } from "@/components/ui/misc";
 import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
+import { PLATFORM_LABELS } from "@/lib/campaign-platform";
 import { formatDate, formatDateTime, formatINR, humanize } from "@/lib/format";
 import type { AdminUserDetail } from "@/lib/types";
 import { displayName } from "@/lib/utils";
@@ -170,6 +171,23 @@ export function UserDrawer({ userId, onOpenChange }: { userId: string | null; on
                     <div key={String(label)} className="rounded-lg border p-3">
                       <p className="text-xs text-muted-foreground">{label}</p>
                       <p className="font-semibold tabular-nums">{formatINR(v as number)}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {!!u.earningsByApp?.length && (
+              <section>
+                <h3 className="mb-2 text-sm font-semibold">Earned by app</h3>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  {u.earningsByApp.map((e) => (
+                    <div key={e.platform} className="rounded-lg border p-3">
+                      <p className="text-xs text-muted-foreground">{PLATFORM_LABELS[e.platform].label}</p>
+                      <p className="font-semibold tabular-nums">{formatINR(e.earnedPaise)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {e.approvedCount} approved{e.pendingPaise > 0 ? ` · ${formatINR(e.pendingPaise)} waiting` : ""}
+                      </p>
                     </div>
                   ))}
                 </div>

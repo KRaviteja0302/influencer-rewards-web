@@ -59,22 +59,30 @@ function PricesCard({ fees }: { fees: Record<CampaignPlatform, number> }) {
   );
 }
 
-const REWARD_PLATFORMS: CampaignPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK"];
+type RewardKey = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_VISIT";
+const REWARD_PLATFORMS: RewardKey[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "GOOGLE_VISIT"];
+const REWARD_LABELS: Record<RewardKey, string> = {
+  INSTAGRAM: "Instagram",
+  YOUTUBE: "YouTube",
+  FACEBOOK: "Facebook",
+  GOOGLE_VISIT: "Google: visit photo (₹0 = off)",
+};
 
-function RewardsCard({ rewards }: { rewards: Partial<Record<CampaignPlatform, number>> }) {
+function RewardsCard({ rewards }: { rewards: Partial<Record<RewardKey, number>> }) {
   const [values, setValues] = React.useState(
-    () => Object.fromEntries(REWARD_PLATFORMS.map((p) => [p, paiseToRupeesInput(rewards[p] ?? 1000)])) as Record<CampaignPlatform, string>,
+    () => Object.fromEntries(REWARD_PLATFORMS.map((p) => [p, paiseToRupeesInput(rewards[p] ?? 1000)])) as Record<RewardKey, string>,
   );
-  const [errors, setErrors] = React.useState<Partial<Record<CampaignPlatform, string>>>({});
+  const [errors, setErrors] = React.useState<Partial<Record<RewardKey, string>>>({});
   const save = useApiAction((value: Record<string, number>) => api.put("/admin/config/campaign.rewardsPaise", { value }), { success: "Rewards saved", invalidate });
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const out: Record<string, number> = {};
-    const errs: Partial<Record<CampaignPlatform, string>> = {};
+    const errs: Partial<Record<RewardKey, string>> = {};
     for (const p of REWARD_PLATFORMS) {
       const paise = rupeesToPaise(values[p]);
-      if (paise === null || paise < 100 || paise > 100_000) errs[p] = "Enter ₹1 to ₹1,000";
+      const min = p === "GOOGLE_VISIT" ? 0 : 100;
+      if (paise === null || paise < min || paise > 100_000) errs[p] = min === 0 ? "Enter ₹0 to ₹1,000" : "Enter ₹1 to ₹1,000";
       else out[p] = paise;
     }
     setErrors(errs);
@@ -86,15 +94,15 @@ function RewardsCard({ rewards }: { rewards: Partial<Record<CampaignPlatform, nu
       <form onSubmit={submit} noValidate>
         <CardHeader>
           <CardTitle>Reward per user</CardTitle>
-          <CardDescription>Paid to each user when you approve their proof. Used for new campaigns. Google reviews are never paid.</CardDescription>
+          <CardDescription>Paid to each user when you approve their proof. Used for new campaigns. Google reviews are never paid; the Google visit photo is a separate paid task.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {REWARD_PLATFORMS.map((p) => (
-            <Field key={p} label={PLATFORM_LABELS[p].label} htmlFor={`reward-${p}`} error={errors[p]}>
+            <Field key={p} label={REWARD_LABELS[p]} htmlFor={`reward-${p}`} error={errors[p]}>
               <RupeeInput id={`reward-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
             </Field>
           ))}
-          <div className="sm:col-span-3">
+          <div className="sm:col-span-2 lg:col-span-4">
             <Button type="submit" loading={save.isPending}>
               Save rewards
             </Button>
@@ -159,7 +167,7 @@ function PricesContent() {
       <PricesCard fees={fees} />
       <ReceiverCard receiver={receiver} />
       <div className="lg:col-span-2">
-        <RewardsCard rewards={(get("campaign.rewardsPaise") ?? {}) as Partial<Record<CampaignPlatform, number>>} />
+        <RewardsCard rewards={(get("campaign.rewardsPaise") ?? {}) as Partial<Record<RewardKey, number>>} />
       </div>
     </div>
   );

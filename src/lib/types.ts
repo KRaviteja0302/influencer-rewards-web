@@ -489,6 +489,8 @@ export type AdminUserDetail = User & {
   submissionsCount?: number;
   deletionRequestedAt?: string | null;
   lastLoginAt?: string | null;
+  /** Approved and pending rewards per app. */
+  earningsByApp?: { platform: CampaignPlatform; earnedPaise: number; pendingPaise: number; approvedCount: number }[];
 };
 
 export interface PublicLinkResponse {
