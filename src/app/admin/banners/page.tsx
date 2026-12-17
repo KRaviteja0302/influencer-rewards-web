@@ -98,7 +98,7 @@ function BannerFormDialog({ banner, onClose }: { banner: Banner | null; onClose:
           <Field label="Second line (optional)" htmlFor="b-subtitle">
             <Input id="b-subtitle" value={draft.subtitle} maxLength={160} onChange={(e) => set("subtitle", e.target.value)} />
           </Field>
-          <Field label="Link (optional)" htmlFor="b-link" error={errors.linkUrl} hint="Opens when the banner is tapped. Leave empty to open the packages screen.">
+          <Field label="Link (optional)" htmlFor="b-link" error={errors.linkUrl} hint="Opens when the banner is tapped. Leave empty for a banner that only shows.">
             <Input id="b-link" type="url" value={draft.linkUrl} placeholder="https://" aria-invalid={!!errors.linkUrl} onChange={(e) => set("linkUrl", e.target.value)} />
           </Field>
           <Field label="Picture address (optional)" htmlFor="b-image" error={errors.imageUrl}>

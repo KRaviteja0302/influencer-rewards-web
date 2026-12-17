@@ -3,7 +3,7 @@ import type * as React from "react";
 import type { Banner, BannerPlatform } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** Same colours as the banners in the mobile app (mobile/lib/features/packages/presentation/widgets/banner_carousel.dart). */
+/** Same colours as the banners in the mobile app (mobile/lib/features/banners/presentation/widgets/banner_carousel.dart). */
 export const BANNER_PLATFORMS: Record<BannerPlatform, { label: string; gradient: string; icon: React.ComponentType<{ className?: string }> }> = {
   GOOGLE_REVIEW: { label: "Google Review", gradient: "linear-gradient(135deg, #1A56C4, #188038)", icon: Star },
   YOUTUBE: { label: "YouTube", gradient: "linear-gradient(135deg, #7F1D1D, #DC2626)", icon: Play },

@@ -35,7 +35,8 @@ export type WalletTxnSource =
   | "WITHDRAWAL_REVERSAL"
   | "ADJUSTMENT"
   | "CAMPAIGN_FUNDING"
-  | "CAMPAIGN_REFUND";
+  | "CAMPAIGN_REFUND"
+  | "TOPUP";
 export type WithdrawalStatus = "REQUESTED" | "APPROVED" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED";
 export type PaymentStatus = "INITIATED" | "SUCCESS" | "FAILED";
 export type PayoutMethod = "UPI" | "BANK_TRANSFER";
@@ -252,8 +253,8 @@ export interface Campaign {
   budget: CampaignBudget | null;
   activities: Activity[];
   links?: CampaignLink[];
-  /** Owner / admin detail: users cannot see it because the package ended or is too small. */
-  hiddenByPackage?: boolean;
+  /** Owner / admin only: price taken from the influencer's wallet (0 after a refund). */
+  feePaise?: Paise;
   stats?: CampaignStats;
 }
 
@@ -387,50 +388,33 @@ export interface RewardRule {
   isEnabled: boolean;
 }
 
-export type PackageTheme = "VIOLET" | "SUNSET" | "OCEAN" | "EMERALD" | "NIGHT" | "GOLD";
+export type TopupStatus = "PENDING" | "APPROVED" | "REJECTED";
 
-/** Body for creating or replacing a package. */
-export interface PackageInput {
-  name: string;
-  tagline: string | null;
-  pricePaise: Paise;
-  durationDays: number;
-  /** Campaigns that may be live at one time, null = unlimited. */
-  maxLiveCampaigns: number | null;
-  features: string[];
-  badge: string | null;
-  theme: PackageTheme;
-  sortOrder: number;
-  isActive: boolean;
-}
-
-export interface Package extends PackageInput {
+/** Money an influencer adds to their wallet; an admin checks the payment and approves it. */
+export interface Topup {
   id: string;
-}
-
-export type PackageRequestStatus = "PENDING" | "ACTIVE" | "REJECTED" | "CANCELLED" | "EXPIRED";
-
-export interface PackageRequest {
-  id: string;
-  packageId: string | null;
-  packageName: string;
-  pricePaise: Paise;
-  durationDays: number;
-  maxLiveCampaigns: number | null;
-  status: PackageRequestStatus;
+  amountPaise: Paise;
+  utr: string;
+  screenshotUrl: string | null;
+  status: TopupStatus;
   rejectionReason: string | null;
-  startsAt: string | null;
-  endsAt: string | null;
+  reviewedAt: string | null;
   createdAt: string;
   user?: UserSummary;
 }
 
-/** GET /packages/me */
-export interface MyPackage {
-  active: PackageRequest | null;
-  latest: PackageRequest | null;
-  /** `max` is 0 without a running package and null when unlimited. */
-  campaigns?: { packageName: string | null; live: number; max: number | null; canCreate: boolean };
+/** Admin settings `payment.receiver`: where influencers send money. */
+export interface PaymentReceiver {
+  upiId: string;
+  payeeName: string;
+  bankDetails: string;
+}
+
+/** GET /campaigns/fees */
+export interface CampaignFees {
+  feesPaise: Record<CampaignPlatform, number>;
+  /** Spendable wallet money (influencers only). */
+  availablePaise: number | null;
 }
 
 export type BannerPlatform = "GOOGLE_REVIEW" | "YOUTUBE" | "FACEBOOK" | "INSTAGRAM_REELS" | "GENERAL";

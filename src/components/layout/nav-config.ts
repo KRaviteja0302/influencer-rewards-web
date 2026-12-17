@@ -8,7 +8,8 @@ import {
   LayoutDashboard,
   Megaphone,
   MousePointerClick,
-  Package,
+  IndianRupee,
+  PiggyBank,
   Receipt,
   ScrollText,
   Settings,
@@ -55,7 +56,6 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     label: "App content",
     items: [
-      { href: "/admin/packages", label: "Packages", icon: Package, permission: "CONFIG_MANAGE" },
       { href: "/admin/banners", label: "Banners", icon: GalleryHorizontal, permission: "CONFIG_MANAGE" },
     ],
   },
@@ -63,7 +63,9 @@ export const ADMIN_NAV: NavGroup[] = [
     label: "Finance",
     items: [
       { href: "/admin/wallets", label: "Wallets", icon: Wallet, permission: "WALLETS_MANAGE" },
+      { href: "/admin/topups", label: "Add money requests", icon: PiggyBank, permission: "WALLETS_MANAGE" },
       { href: "/admin/withdrawals", label: "Withdrawals", icon: Banknote, permission: "WITHDRAWALS_MANAGE" },
+      { href: "/admin/prices", label: "Prices & payment", icon: IndianRupee, permission: "CONFIG_MANAGE" },
       { href: "/admin/payments", label: "Payment reports", icon: Receipt, permission: "REPORTS_VIEW" },
     ],
   },

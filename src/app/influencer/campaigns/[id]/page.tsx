@@ -27,7 +27,7 @@ import { Field, Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/misc";
 import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { istDayOffset, istDayToISO } from "@/lib/format";
+import { formatINR, istDayOffset, istDayToISO, toPaise } from "@/lib/format";
 import { SUBMISSION_STATUSES, type Campaign, type CampaignLink, type CampaignStatsDetail, type Submission, type SubmissionStatus } from "@/lib/types";
 import { copyToClipboard } from "@/lib/utils";
 
@@ -92,7 +92,7 @@ function CampaignDetail({ id }: { id: string }) {
   const linksQ = useApiQuery<CampaignLink[]>(`/campaigns/${id}/links`);
   const subsQ = useApiQuery<Submission[]>(`/campaigns/${id}/submissions`, { status: subStatus || undefined, page: subPage, limit: 10 });
 
-  const invalidate = [`/campaigns/${id}`, "/campaigns/mine", "/influencers/me/dashboard", "/packages/me"];
+  const invalidate = [`/campaigns/${id}`, "/campaigns/mine", "/influencers/me/dashboard", "/campaigns/fees"];
   const action = useApiAction((a: "pause" | "resume" | "cancel") => api.post<Campaign>(`/campaigns/${id}/${a}`), {
     success: (r) => (r.data?.status === "PAUSED" ? "Campaign paused" : r.data?.status === "CANCELLED" ? "Campaign cancelled" : "Campaign resumed"),
     invalidate,
@@ -173,10 +173,11 @@ function CampaignDetail({ id }: { id: string }) {
         </div>
       )}
 
-      {c.hiddenByPackage && (
-        <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
-          Users cannot see this campaign now, because your package does not cover it. Choose or renew a package in the mobile app.
-        </div>
+      {c.status === "REJECTED" && (
+        <p className="text-sm text-muted-foreground">The price went back to your wallet. Sending it again takes the price again.</p>
+      )}
+      {!!c.feePaise && toPaise(c.feePaise) > 0 && (
+        <p className="text-sm text-muted-foreground">{formatINR(c.feePaise)} was taken from your wallet for this campaign.</p>
       )}
 
       <Tabs defaultValue="performance">

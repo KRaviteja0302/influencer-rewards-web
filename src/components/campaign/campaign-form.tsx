@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/misc";
 import { api, errorMessage, isApiError } from "@/lib/api";
 import { formatINR, humanize, istDayOffset, istDayToISO, paiseToRupeesInput, rupeesToPaise, toISTDateInput } from "@/lib/format";
 import { ACTIVITY_TYPES, type ActivityType, type Campaign } from "@/lib/types";
-import { detectPlatform, isRewardFree } from "@/lib/campaign-platform";
+import { detectPlatform, isRewardFree, type CampaignPlatform } from "@/lib/campaign-platform";
 import { PlatformLabel } from "./platform-label";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -196,8 +196,11 @@ export function CampaignForm({
   submitLabel,
   onSubmit,
   onCancel,
+  linkNote,
 }: {
   initial?: CampaignFormValues;
+  /** Extra line under the link, e.g. the price for this app. */
+  linkNote?: (platform: CampaignPlatform) => React.ReactNode;
   submitLabel: string;
   onSubmit: (payload: ReturnType<typeof formValuesToPayload>) => Promise<unknown>;
   onCancel: () => void;
@@ -264,6 +267,7 @@ export function CampaignForm({
           {platform && (
             <p className="-mt-2 flex flex-wrap items-center gap-1.5 text-sm">
               <PlatformLabel platform={platform} />
+              {linkNote?.(platform)}
               {rewardFree && <span className="text-muted-foreground">No reward is paid, because Google does not allow paid reviews. Users send a screenshot of their review.</span>}
             </p>
           )}

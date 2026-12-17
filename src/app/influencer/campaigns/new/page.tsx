@@ -3,27 +3,43 @@
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Wallet } from "lucide-react";
 import { CampaignForm } from "@/components/campaign/campaign-form";
 import { VerificationBanner } from "@/components/campaign/verification-banner";
 import { PageHeader } from "@/components/shared/page-header";
-import { EmptyState, PageSkeleton } from "@/components/shared/states";
-import { liveCampaignsLabel } from "@/components/admin/package-card";
-import { Card } from "@/components/ui/card";
-import { Package as PackageIcon } from "lucide-react";
+import { PageSkeleton } from "@/components/shared/states";
 import { invalidatePaths, useApiQuery } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api } from "@/lib/api";
-import type { Campaign, MyPackage } from "@/lib/types";
+import { PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import { formatINR } from "@/lib/format";
+import type { Campaign, CampaignFees } from "@/lib/types";
+
+const PLATFORMS: CampaignPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "GOOGLE_REVIEW"];
+
+/** Price per link and wallet money: the price is taken from the wallet when the campaign is sent. */
+function PriceBox({ fees }: { fees: CampaignFees }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
+      <span className="flex items-center gap-2 font-medium">
+        <Wallet className="size-4" /> Wallet: {formatINR(fees.availablePaise ?? 0)}
+      </span>
+      <span className="text-muted-foreground">
+        Price per link: {PLATFORMS.map((p) => `${PLATFORM_LABELS[p].label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`).join(" · ")}
+      </span>
+      <span className="text-muted-foreground">Add money in the mobile app (Wallet → Add money).</span>
+    </div>
+  );
+}
 
 export default function NewCampaignPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const profile = useInfluencerProfile();
+  const feesQuery = useApiQuery<CampaignFees>("/campaigns/fees");
+  const fees = feesQuery.data?.data;
 
-  const mine = useApiQuery<MyPackage>("/packages/me");
-  const usage = mine.data?.data.campaigns;
-
-  if (profile.isLoading || mine.isLoading) return <PageSkeleton />;
+  if (profile.isLoading || feesQuery.isLoading) return <PageSkeleton />;
   const verified = profile.data?.verificationStatus === "VERIFIED";
 
   return (
@@ -32,33 +48,35 @@ export default function NewCampaignPage() {
         backHref="/influencer/campaigns"
         backLabel="Campaigns"
         title="New campaign"
-        description="Submitted campaigns are reviewed by our team before going live."
+        description="The price for your link is taken from your wallet when you send it."
       />
       {!verified ? (
         <VerificationBanner influencer={profile.data} />
-      ) : usage && !usage.canCreate ? (
-        <Card>
-          <EmptyState
-            icon={PackageIcon}
-            title={usage.packageName ? "No place for a new campaign" : "Choose a package first"}
-            description={
-              usage.packageName
-                ? `Your ${usage.packageName} package allows ${liveCampaignsLabel(usage.max)} at one time. Cancel one, wait until it ends, or choose a bigger package in the mobile app.`
-                : "Open Packages in the mobile app and choose one. You can create campaigns when it is active."
-            }
-          />
-        </Card>
       ) : (
-        <CampaignForm
-          submitLabel="Submit for approval"
-          onCancel={() => router.push("/influencer/campaigns")}
-          onSubmit={async (payload) => {
-            const { data } = await api.post<Campaign>("/campaigns", payload);
-            await invalidatePaths(qc, ["/campaigns/mine", "/influencers/me/dashboard", "/packages/me"]);
-            toast.success("Campaign submitted for approval");
-            router.push(`/influencer/campaigns/${data.id}`);
-          }}
-        />
+        <>
+          {fees && <PriceBox fees={fees} />}
+          <CampaignForm
+            submitLabel="Pay and send"
+            onCancel={() => router.push("/influencer/campaigns")}
+            linkNote={(p) => {
+              if (!fees) return null;
+              const price = fees.feesPaise[p] ?? 0;
+              const short = price > (fees.availablePaise ?? 0);
+              return (
+                <span className={short ? "font-medium text-destructive" : "text-muted-foreground"}>
+                  {price > 0 ? `Price ${formatINR(price)}` : "Free"}
+                  {short ? " — not enough money in your wallet. Add money in the mobile app first." : ""}
+                </span>
+              );
+            }}
+            onSubmit={async (payload) => {
+              const { data } = await api.post<Campaign>("/campaigns", payload);
+              await invalidatePaths(qc, ["/campaigns/mine", "/influencers/me/dashboard", "/campaigns/fees", "/wallet"]);
+              toast.success(data.feePaise ? `Sent. ${formatINR(data.feePaise)} taken from your wallet.` : "Campaign sent");
+              router.push(`/influencer/campaigns/${data.id}`);
+            }}
+          />
+        </>
       )}
     </div>
   );
