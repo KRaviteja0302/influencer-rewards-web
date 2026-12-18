@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { invalidatePaths, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
 import type { Campaign } from "@/lib/types";
+import { useCampaignFees } from "@/hooks/use-campaign-fees";
 
 const EDITABLE: Campaign["status"][] = ["DRAFT", "PENDING_APPROVAL", "REJECTED"];
 
@@ -22,9 +23,11 @@ export default function EditCampaignPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const { data, isLoading, error, refetch } = useApiQuery<Campaign>(`/campaigns/${id}`);
+  // Loads the apps the admin added, so their links are recognised in the form.
+  const appsQuery = useCampaignFees();
   const c = data?.data;
 
-  if (isLoading && !c) return <PageSkeleton />;
+  if ((isLoading && !c) || appsQuery.isLoading) return <PageSkeleton />;
   if (error && !c)
     return (
       <Card>

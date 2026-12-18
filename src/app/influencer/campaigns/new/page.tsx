@@ -11,7 +11,8 @@ import { PageSkeleton } from "@/components/shared/states";
 import { invalidatePaths, useApiQuery } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api } from "@/lib/api";
-import { ALL_PLATFORMS, PLATFORM_LABELS } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, platformLabel } from "@/lib/campaign-platform";
+import { useCampaignFees } from "@/hooks/use-campaign-fees";
 import { formatINR } from "@/lib/format";
 import type { Campaign, CampaignFees } from "@/lib/types";
 
@@ -24,7 +25,7 @@ function PriceBox({ fees }: { fees: CampaignFees }) {
         <Wallet className="size-4" /> Wallet: {formatINR(fees.availablePaise ?? 0)}
       </span>
       <span className="text-muted-foreground">
-        Price per link: {ALL_PLATFORMS.filter((p) => fees.enabled?.[p] !== false).map((p) => `${PLATFORM_LABELS[p].label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`).join(" · ")}
+        Price per link: {[...ALL_PLATFORMS, ...(fees.custom ?? []).map((c) => c.key)].filter((p) => fees.enabled?.[p] !== false).map((p) => `${platformLabel(p).label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`).join(" · ")}
       </span>
       <span className="text-muted-foreground">Add money in the mobile app (Wallet → Add money).</span>
     </div>
@@ -35,8 +36,7 @@ export default function NewCampaignPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const profile = useInfluencerProfile();
-  const feesQuery = useApiQuery<CampaignFees>("/campaigns/fees");
-  const fees = feesQuery.data?.data;
+  const { fees, ...feesQuery } = useCampaignFees();
 
   if (profile.isLoading || feesQuery.isLoading) return <PageSkeleton />;
   const verified = profile.data?.verificationStatus === "VERIFIED";
@@ -60,7 +60,7 @@ export default function NewCampaignPage() {
             linkNote={(p) => {
               if (!fees) return null;
               if (fees.enabled?.[p] === false) {
-                return <span className="font-medium text-destructive">{PLATFORM_LABELS[p].label} campaigns are turned off right now. Please use another app.</span>;
+                return <span className="font-medium text-destructive">{platformLabel(p).label} campaigns are turned off right now. Please use another app.</span>;
               }
               const price = fees.feesPaise[p] ?? 0;
               const short = price > (fees.availablePaise ?? 0);

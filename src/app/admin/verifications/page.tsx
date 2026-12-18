@@ -90,7 +90,7 @@ function SubmissionCard({
             <StatusBadge status={s.status} />
             {s.duplicateEvidence && <DuplicateEvidenceBadge />}
             <Badge variant="secondary">
-              <PlatformLabel platform={s.campaign?.platform} />
+              <PlatformLabel platform={s.campaign?.platform} name={s.campaign?.platformName} />
             </Badge>
             <Badge variant="secondary">{humanize(s.activity?.type)}</Badge>
             <span className="text-xs text-muted-foreground" title={formatDateTime(s.createdAt)}>

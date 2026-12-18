@@ -195,7 +195,7 @@ export function CampaignOverview({ campaign }: { campaign: Campaign }) {
               <dt className="text-muted-foreground">Link</dt>
               <dd>
                 <a href={campaign.reelUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                  <PlatformLabel platform={campaign.platform} open /> <ExternalLink className="size-3" />
+                  <PlatformLabel platform={campaign.platform} name={campaign.platformName} open /> <ExternalLink className="size-3" />
                 </a>
               </dd>
             </div>

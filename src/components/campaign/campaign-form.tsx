@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/misc";
 import { api, errorMessage, isApiError } from "@/lib/api";
 import { formatINR, humanize, istDayOffset, istDayToISO, paiseToRupeesInput, rupeesToPaise, toISTDateInput } from "@/lib/format";
 import { ACTIVITY_TYPES, type ActivityType, type Campaign } from "@/lib/types";
-import { detectPlatform, isRewardFree, type CampaignPlatform } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, detectPlatform, getCustomApps, isRewardFree, PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
 import { PlatformLabel } from "./platform-label";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -42,7 +42,7 @@ export const campaignSchema = z
     reelUrl: z
       .string()
       .trim()
-      .refine((v) => detectPlatform(v) !== null, "Use a link from Instagram, YouTube, Facebook or Google Maps"),
+      .refine((v) => detectPlatform(v) !== null, "Use a link from an app we support (Instagram, YouTube, Facebook, X, Google Maps …)"),
     imageUrl: z.string(),
     startDate: z.string().min(1, "Pick a start date"),
     endDate: z.string().min(1, "Pick an end date"),
@@ -261,7 +261,7 @@ export function CampaignForm({
           <Field label="Title" htmlFor="c-title" error={errors.title?.message}>
             <Input id="c-title" maxLength={150} aria-invalid={!!errors.title} {...form.register("title")} />
           </Field>
-          <Field label="Link" htmlFor="c-reel" error={errors.reelUrl?.message} hint="Instagram, YouTube, Facebook or Google Maps / Google review link">
+          <Field label="Link" htmlFor="c-reel" error={errors.reelUrl?.message} hint={`Link from ${[...ALL_PLATFORMS.map((p) => (p === "GOOGLE_REVIEW" ? "Google Maps" : PLATFORM_LABELS[p].label)), ...getCustomApps().map((c) => c.name)].join(", ")}`}>
             <Input id="c-reel" type="url" inputMode="url" placeholder="https://…" aria-invalid={!!errors.reelUrl} {...form.register("reelUrl")} />
           </Field>
           {platform && (

@@ -1,9 +1,47 @@
-export type CampaignPlatform = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_REVIEW" | "X";
+export type BuiltinPlatform = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_REVIEW" | "X";
+/** A built-in app, or the key of an app the admin added (e.g. SNAPCHAT). */
+export type CampaignPlatform = BuiltinPlatform | (string & {});
 
-/** Every app, in the order shown in the panel. */
-export const ALL_PLATFORMS: CampaignPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "X", "GOOGLE_REVIEW"];
+/** Built-in apps, in the order shown in the panel. */
+export const ALL_PLATFORMS: BuiltinPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "X", "GOOGLE_REVIEW"];
 
-export const PLATFORM_LABELS: Record<CampaignPlatform, { label: string; open: string }> = {
+export const isBuiltin = (p: string | null | undefined): p is BuiltinPlatform => !!p && (ALL_PLATFORMS as string[]).includes(p);
+
+/** App added by the admin in the panel. */
+export interface CustomApp {
+  key: string;
+  name: string;
+  domains: string[];
+}
+
+let customApps: CustomApp[] = [];
+/** Pages that check links load the added apps from /campaigns/fees and set them here. */
+export function setCustomApps(list: CustomApp[] | undefined) {
+  customApps = list ?? [];
+}
+export const getCustomApps = (): CustomApp[] => customApps;
+
+/** Name and "Open …" text of any app. `name` is the server's platformName, used for added apps. */
+export function platformLabel(p: CampaignPlatform | null | undefined, name?: string | null): { label: string; open: string } {
+  if (isBuiltin(p)) return PLATFORM_LABELS[p];
+  const label = name || customApps.find((c) => c.key === p)?.name || "Link";
+  return { label, open: `Open ${label}` };
+}
+
+/** Same rule as the server: only the saved websites, and never a link carrying another address. */
+function detectCustom(url: URL, host: string): CampaignPlatform | null {
+  let rest: string;
+  try {
+    rest = decodeURIComponent(`${url.pathname}${url.search}`).toLowerCase();
+  } catch {
+    return null;
+  }
+  if (rest.includes("http:") || rest.includes("https:") || rest.includes("//")) return null;
+  if (/(^|\/)(redirect|redir|url|out|away|exit|go|link|l\.php|r)(\/|\.php|$)/i.test(url.pathname)) return null;
+  return customApps.find((c) => c.domains.some((d) => host === d || host.endsWith(`.${d}`)))?.key ?? null;
+}
+
+export const PLATFORM_LABELS: Record<BuiltinPlatform, { label: string; open: string }> = {
   INSTAGRAM: { label: "Instagram", open: "Open Instagram" },
   YOUTUBE: { label: "YouTube", open: "Open YouTube" },
   FACEBOOK: { label: "Facebook", open: "Open Facebook" },
@@ -52,7 +90,7 @@ export function detectPlatform(link: string): CampaignPlatform | null {
     case "google.co.in":
       return /^\/maps(\/|$)/.test(path) ? "GOOGLE_REVIEW" : null;
     default:
-      return null;
+      return detectCustom(url, host);
   }
 }
 

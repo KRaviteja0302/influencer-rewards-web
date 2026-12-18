@@ -1,8 +1,8 @@
-import { AtSign, Clapperboard, Play, Star, ThumbsUp } from "lucide-react";
+import { AtSign, Clapperboard, Link2, Play, Star, ThumbsUp } from "lucide-react";
 import type * as React from "react";
-import { PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import { isBuiltin, platformLabel, type BuiltinPlatform, type CampaignPlatform } from "@/lib/campaign-platform";
 
-const ICONS: Record<CampaignPlatform, React.ComponentType<{ className?: string }>> = {
+const ICONS: Record<BuiltinPlatform, React.ComponentType<{ className?: string }>> = {
   INSTAGRAM: Clapperboard,
   YOUTUBE: Play,
   FACEBOOK: ThumbsUp,
@@ -11,9 +11,9 @@ const ICONS: Record<CampaignPlatform, React.ComponentType<{ className?: string }
 };
 
 /** Platform icon followed by its name, or by the "Open …" wording for links. */
-export function PlatformLabel({ platform = "INSTAGRAM", open = false }: { platform?: CampaignPlatform; open?: boolean }) {
-  const Icon = ICONS[platform];
-  const { label, open: openLabel } = PLATFORM_LABELS[platform];
+export function PlatformLabel({ platform = "INSTAGRAM", name, open = false }: { platform?: CampaignPlatform; name?: string | null; open?: boolean }) {
+  const Icon = isBuiltin(platform) ? ICONS[platform] : Link2;
+  const { label, open: openLabel } = platformLabel(platform, name);
   return (
     <>
       <Icon className="size-3.5" /> {open ? openLabel : label}

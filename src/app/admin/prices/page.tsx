@@ -9,7 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input, RupeeInput, Textarea } from "@/components/ui/input";
 import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { ALL_PLATFORMS, PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, PLATFORM_LABELS, type BuiltinPlatform } from "@/lib/campaign-platform";
+import { ConfirmDialog } from "@/components/shared/dialogs";
+import { Plus, Trash2 } from "lucide-react";
 import { PlatformLabel } from "@/components/campaign/platform-label";
 import { Switch } from "@/components/ui/misc";
 import { paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
@@ -18,15 +20,20 @@ import type { PaymentReceiver, SystemConfigEntry } from "@/lib/types";
 const PLATFORMS = ALL_PLATFORMS;
 const UPI_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$/;
 const invalidate = ["/admin/config", "/campaigns/fees"];
-const DEFAULT_ENABLED: Record<CampaignPlatform, boolean> = { INSTAGRAM: true, YOUTUBE: true, FACEBOOK: true, GOOGLE_REVIEW: true, X: false };
+const DEFAULT_ENABLED: Record<BuiltinPlatform, boolean> = { INSTAGRAM: true, YOUTUBE: true, FACEBOOK: true, GOOGLE_REVIEW: true, X: false };
+
+/** Only the built-in apps' values (the saved switches may hold other keys). */
+function pickBuiltin<T>(v: Partial<Record<string, T>>): Partial<Record<BuiltinPlatform, T>> {
+  return Object.fromEntries(ALL_PLATFORMS.filter((p) => v[p] !== undefined).map((p) => [p, v[p]])) as Partial<Record<BuiltinPlatform, T>>;
+}
 
 /** One row per app: on/off switch and price per link. */
-function PricesCard({ fees, enabled }: { fees: Partial<Record<CampaignPlatform, number>>; enabled: Partial<Record<CampaignPlatform, boolean>> }) {
-  const [values, setValues] = React.useState(() => Object.fromEntries(PLATFORMS.map((p) => [p, paiseToRupeesInput(fees[p] ?? 10_000)])) as Record<CampaignPlatform, string>);
-  const [on, setOn] = React.useState<Record<CampaignPlatform, boolean>>(() => ({ ...DEFAULT_ENABLED, ...enabled }));
-  const [errors, setErrors] = React.useState<Partial<Record<CampaignPlatform, string>>>({});
+function PricesCard({ fees, enabled }: { fees: Partial<Record<string, number>>; enabled: Partial<Record<string, boolean>> }) {
+  const [values, setValues] = React.useState(() => Object.fromEntries(PLATFORMS.map((p) => [p, paiseToRupeesInput(fees[p] ?? 10_000)])) as Record<BuiltinPlatform, string>);
+  const [on, setOn] = React.useState<Record<BuiltinPlatform, boolean>>(() => ({ ...DEFAULT_ENABLED, ...pickBuiltin(enabled) }));
+  const [errors, setErrors] = React.useState<Partial<Record<BuiltinPlatform, string>>>({});
   const save = useApiAction(
-    async (v: { fees: Record<CampaignPlatform, number>; enabled: Record<CampaignPlatform, boolean> }) => {
+    async (v: { fees: Record<BuiltinPlatform, number>; enabled: Record<BuiltinPlatform, boolean> }) => {
       await api.put("/admin/config/campaign.feesPaise", { value: v.fees });
       await api.put("/admin/config/campaign.platformsEnabled", { value: v.enabled });
     },
@@ -35,8 +42,8 @@ function PricesCard({ fees, enabled }: { fees: Partial<Record<CampaignPlatform, 
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const out = {} as Record<CampaignPlatform, number>;
-    const errs: Partial<Record<CampaignPlatform, string>> = {};
+    const out = {} as Record<BuiltinPlatform, number>;
+    const errs: Partial<Record<BuiltinPlatform, string>> = {};
     for (const p of PLATFORMS) {
       const paise = rupeesToPaise(values[p]);
       if (paise === null || paise < 0 || paise > 10_000_000) errs[p] = "Enter ₹0 to ₹1,00,000";
@@ -181,18 +188,211 @@ function ReceiverCard({ receiver }: { receiver: PaymentReceiver }) {
   );
 }
 
+interface SavedApp {
+  key: string;
+  name: string;
+  domains: string[];
+  enabled: boolean;
+  feePaise: number;
+  rewardPaise: number;
+  instructions?: string;
+}
+interface AppRow {
+  key: string;
+  name: string;
+  domains: string;
+  enabled: boolean;
+  fee: string;
+  reward: string;
+  instructions: string;
+}
+type AppErrors = Partial<Record<"name" | "domains" | "fee" | "reward", string>>;
+
+const toRow = (a: SavedApp): AppRow => ({
+  key: a.key,
+  name: a.name,
+  domains: a.domains.join(", "),
+  enabled: a.enabled,
+  fee: paiseToRupeesInput(a.feePaise),
+  reward: paiseToRupeesInput(a.rewardPaise),
+  instructions: a.instructions ?? "",
+});
+const RESERVED = new Set(["INSTAGRAM", "YOUTUBE", "FACEBOOK", "GOOGLE_REVIEW", "GOOGLE_VISIT", "X", "OTHER"]);
+const DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+const cleanDomain = (d: string) =>
+  d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+
+/** Key saved for a new app, from its name: "Snap Chat" → SNAP_CHAT. */
+function keyFor(name: string, taken: Set<string>): string {
+  let base = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24);
+  if (!/^[A-Z]/.test(base)) base = `APP_${base}`.slice(0, 24);
+  if (base.length < 2) base = "APP";
+  let key = base;
+  for (let i = 2; RESERVED.has(key) || taken.has(key); i++) key = `${base}_${i}`;
+  return key;
+}
+
+/** Apps the admin adds: name, website, on/off, price per link, reward per user. They show in the app by themselves. */
+function AddedAppsCard({ saved }: { saved: SavedApp[] }) {
+  const [rows, setRows] = React.useState<AppRow[]>(() => saved.map(toRow));
+  const [errors, setErrors] = React.useState<Record<number, AppErrors>>({});
+  const [removing, setRemoving] = React.useState<number | null>(null);
+  const save = useApiAction((value: SavedApp[]) => api.put("/admin/config/campaign.customPlatforms", { value }), { success: "Apps saved", invalidate });
+
+  const update = (i: number, patch: Partial<AppRow>) => setRows((r) => r.map((row, j) => (j === i ? { ...row, ...patch } : row)));
+  const add = () => setRows((r) => [...r, { key: "", name: "", domains: "", enabled: true, fee: "100", reward: "10", instructions: "" }]);
+
+  const build = (list: AppRow[]): SavedApp[] | null => {
+    const errs: Record<number, AppErrors> = {};
+    const out: SavedApp[] = [];
+    const taken = new Set(list.map((r) => r.key).filter(Boolean));
+    const seenDomains = new Set<string>();
+    list.forEach((r, i) => {
+      const e: AppErrors = {};
+      const name = r.name.trim();
+      if (name.length < 2 || name.length > 40) e.name = "Enter the app name (2 to 40 letters)";
+      const domains = r.domains.split(/[,\s]+/).map(cleanDomain).filter(Boolean);
+      if (!domains.length) e.domains = "Enter the website, e.g. snapchat.com";
+      else if (domains.length > 5) e.domains = "Up to 5 websites";
+      else {
+        const bad = domains.find((d) => !DOMAIN_RE.test(d));
+        const dup = domains.find((d) => seenDomains.has(d));
+        if (bad) e.domains = `"${bad}" is not a website like snapchat.com`;
+        else if (dup) e.domains = `${dup} is used by two apps`;
+        domains.forEach((d) => seenDomains.add(d));
+      }
+      const fee = rupeesToPaise(r.fee);
+      if (fee === null || fee < 0 || fee > 10_000_000) e.fee = "Enter ₹0 to ₹1,00,000";
+      const reward = rupeesToPaise(r.reward);
+      if (reward === null || reward < 100 || reward > 100_000) e.reward = "Enter ₹1 to ₹1,000";
+      if (Object.keys(e).length) {
+        errs[i] = e;
+        return;
+      }
+      const key = r.key || keyFor(name, taken);
+      taken.add(key);
+      out.push({
+        key,
+        name,
+        domains,
+        enabled: r.enabled,
+        feePaise: fee!,
+        rewardPaise: reward!,
+        ...(r.instructions.trim() ? { instructions: r.instructions.trim().slice(0, 500) } : {}),
+      });
+    });
+    setErrors(errs);
+    return Object.keys(errs).length ? null : out;
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = build(rows);
+    if (value) save.mutate(value, { onSuccess: () => setRows(value.map(toRow)) });
+  };
+
+  const removeRow = async () => {
+    if (removing === null) return;
+    const next = rows.filter((_, j) => j !== removing);
+    if (!rows[removing].key) {
+      setRows(next);
+      return;
+    }
+    const value = build(next);
+    if (!value) throw new Error("fix the other apps first");
+    await save.mutateAsync(value);
+    setRows(value.map(toRow));
+  };
+
+  return (
+    <Card>
+      <form onSubmit={submit} noValidate>
+        <CardHeader className="flex-row items-start justify-between gap-3">
+          <div className="space-y-1">
+            <CardTitle>Added apps</CardTitle>
+            <CardDescription>
+              Add a new app (for example Snapchat). It shows in the mobile app and website by itself. Only links from the website you enter are
+              accepted (for more than one website, use commas).
+            </CardDescription>
+          </div>
+          <Button type="button" variant="outline" onClick={add} disabled={rows.length >= 20}>
+            <Plus /> Add app
+          </Button>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {rows.length === 0 && <p className="text-sm text-muted-foreground">No added apps yet. Click &quot;Add app&quot;.</p>}
+          {rows.map((r, i) => (
+            <div key={r.key || `new-${i}`} className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_7rem_7rem_auto]">
+              <Field label="App name" htmlFor={`app-name-${i}`} error={errors[i]?.name}>
+                <Input id={`app-name-${i}`} value={r.name} maxLength={40} placeholder="Snapchat" onChange={(e) => update(i, { name: e.target.value })} />
+              </Field>
+              <Field label="Website" htmlFor={`app-site-${i}`} error={errors[i]?.domains}>
+                <Input id={`app-site-${i}`} value={r.domains} placeholder="snapchat.com" onChange={(e) => update(i, { domains: e.target.value })} />
+              </Field>
+              <Field label="Price per link" htmlFor={`app-fee-${i}`} error={errors[i]?.fee}>
+                <RupeeInput id={`app-fee-${i}`} value={r.fee} onChange={(e) => update(i, { fee: e.target.value })} />
+              </Field>
+              <Field label="Reward per user" htmlFor={`app-reward-${i}`} error={errors[i]?.reward}>
+                <RupeeInput id={`app-reward-${i}`} value={r.reward} onChange={(e) => update(i, { reward: e.target.value })} />
+              </Field>
+              <div className="flex items-end gap-3 pb-1">
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={r.enabled} onCheckedChange={(c) => update(i, { enabled: c })} aria-label={`${r.name || "New app"} on or off`} />
+                  <span className={r.enabled ? "font-medium text-success" : "text-muted-foreground"}>{r.enabled ? "On" : "Off"}</span>
+                </label>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${r.name || "app"}`} onClick={() => setRemoving(i)}>
+                  <Trash2 />
+                </Button>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-5">
+                <Field label="Task for users (optional)" htmlFor={`app-task-${i}`}>
+                  <Input
+                    id={`app-task-${i}`}
+                    value={r.instructions}
+                    maxLength={500}
+                    placeholder={`Open the link on ${r.name || "the app"}, do what the creator asks, then upload a screenshot.`}
+                    onChange={(e) => update(i, { instructions: e.target.value })}
+                  />
+                </Field>
+              </div>
+            </div>
+          ))}
+          <div>
+            <Button type="submit" loading={save.isPending}>
+              Save added apps
+            </Button>
+          </div>
+        </CardContent>
+      </form>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={`Remove ${removing !== null ? rows[removing]?.name || "this app" : ""}?`}
+        description="Influencers cannot post new links for it. Campaigns already running keep their link and show as Link. To pause it only, turn it Off instead."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={removeRow}
+      />
+    </Card>
+  );
+}
+
 function PricesContent() {
   const { data, isLoading, error, refetch } = useApiQuery<SystemConfigEntry[]>("/admin/config");
   if (isLoading) return <PageSkeleton />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const get = (key: string) => data.data.find((c) => c.key === key)?.value;
-  const fees = (get("campaign.feesPaise") ?? {}) as Partial<Record<CampaignPlatform, number>>;
-  const enabled = (get("campaign.platformsEnabled") ?? {}) as Partial<Record<CampaignPlatform, boolean>>;
+  const fees = (get("campaign.feesPaise") ?? {}) as Partial<Record<string, number>>;
+  const enabled = (get("campaign.platformsEnabled") ?? {}) as Partial<Record<string, boolean>>;
+  const custom = (get("campaign.customPlatforms") ?? []) as SavedApp[];
   const receiver = { upiId: "", payeeName: "", bankDetails: "", ...((get("payment.receiver") ?? {}) as Partial<PaymentReceiver>) };
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <PricesCard fees={fees} enabled={enabled} />
       <ReceiverCard receiver={receiver} />
+      <div className="lg:col-span-2">
+        <AddedAppsCard saved={custom} />
+      </div>
       <div className="lg:col-span-2">
         <RewardsCard rewards={(get("campaign.rewardsPaise") ?? {}) as Partial<Record<RewardKey, number>>} />
       </div>

@@ -244,6 +244,8 @@ export interface Campaign {
   /** Post, video or review link of any supported platform. */
   reelUrl: string;
   platform?: CampaignPlatform;
+  /** Name of the app (also for apps the admin added). */
+  platformName?: string;
   status: CampaignStatus;
   rejectionReason: string | null;
   startDate: string;
@@ -305,7 +307,7 @@ export interface Submission {
   createdAt: string;
   evidenceFiles: EvidenceFile[];
   activity: { id: string; type: ActivityType; title: string };
-  campaign: { id: string; title: string; imageUrl: string | null; platform?: CampaignPlatform };
+  campaign: { id: string; title: string; imageUrl: string | null; platform?: CampaignPlatform; platformName?: string };
   user?: UserSummary;
   duplicateEvidence?: boolean;
 }
@@ -412,9 +414,11 @@ export interface PaymentReceiver {
 
 /** GET /campaigns/fees */
 export interface CampaignFees {
-  feesPaise: Record<CampaignPlatform, number>;
+  feesPaise: Partial<Record<CampaignPlatform, number>>;
   /** Apps switched on by the admin for new campaigns. */
   enabled?: Partial<Record<CampaignPlatform, boolean>>;
+  /** Apps the admin added. */
+  custom?: { key: string; name: string; domains: string[] }[];
   /** Spendable wallet money (influencers only). */
   availablePaise: number | null;
 }
@@ -492,7 +496,7 @@ export type AdminUserDetail = User & {
   deletionRequestedAt?: string | null;
   lastLoginAt?: string | null;
   /** Approved and pending rewards per app. */
-  earningsByApp?: { platform: CampaignPlatform; earnedPaise: number; pendingPaise: number; approvedCount: number }[];
+  earningsByApp?: { platform: CampaignPlatform; name?: string; earnedPaise: number; pendingPaise: number; approvedCount: number }[];
 };
 
 export interface PublicLinkResponse {

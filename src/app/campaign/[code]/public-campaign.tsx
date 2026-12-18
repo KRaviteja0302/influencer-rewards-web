@@ -129,7 +129,7 @@ export function PublicCampaign() {
               ) : null}
 
               <Button size="lg" className="w-full" onClick={openReel} loading={opening}>
-                <PlatformLabel platform={campaign.platform} open />
+                <PlatformLabel platform={campaign.platform} name={campaign.platformName} open />
               </Button>
               {clickError && (
                 <p role="alert" className="text-center text-sm text-destructive">

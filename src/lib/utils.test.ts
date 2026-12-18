@@ -50,3 +50,17 @@ describe("diffJson", () => {
     expect(byPath).toEqual({ status: "changed", "budget.total": "same", gone: "removed", added: "added" });
   });
 });
+
+describe("apps added by the admin", () => {
+  it("recognises only their websites, never redirects", async () => {
+    const { setCustomApps, platformLabel } = await import("./campaign-platform");
+    setCustomApps([{ key: "SNAPCHAT", name: "Snapchat", domains: ["snapchat.com"] }]);
+    expect(detectPlatform("https://www.snapchat.com/add/me")).toBe("SNAPCHAT");
+    expect(detectPlatform("https://snapchat.com/a?u=https%3A%2F%2Fevil.com")).toBeNull();
+    expect(detectPlatform("https://snapchat.com/redirect/x")).toBeNull();
+    expect(detectPlatform("https://snapchat.com.evil.com/a")).toBeNull();
+    expect(platformLabel("SNAPCHAT").label).toBe("Snapchat");
+    expect(platformLabel("GONE", "Old app").label).toBe("Old app");
+    setCustomApps([]);
+  });
+});
