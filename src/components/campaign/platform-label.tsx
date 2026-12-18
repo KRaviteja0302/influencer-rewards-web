@@ -1,4 +1,4 @@
-import { Clapperboard, Play, Star, ThumbsUp } from "lucide-react";
+import { AtSign, Clapperboard, Play, Star, ThumbsUp } from "lucide-react";
 import type * as React from "react";
 import { PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
 
@@ -7,6 +7,7 @@ const ICONS: Record<CampaignPlatform, React.ComponentType<{ className?: string }
   YOUTUBE: Play,
   FACEBOOK: ThumbsUp,
   GOOGLE_REVIEW: Star,
+  X: AtSign,
 };
 
 /** Platform icon followed by its name, or by the "Open …" wording for links. */

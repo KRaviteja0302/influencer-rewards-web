@@ -12,6 +12,8 @@ describe("detectPlatform", () => {
     ["https://www.facebook.com/share/r/abc/", "FACEBOOK"],
     ["https://maps.app.goo.gl/abc", "GOOGLE_REVIEW"],
     ["https://g.page/r/abc/review", "GOOGLE_REVIEW"],
+    ["https://x.com/someone/status/123", "X"],
+    ["https://mobile.twitter.com/someone", "X"],
   ])("%s is %s", (url, platform) => expect(detectPlatform(url)).toBe(platform));
 
   it.each([
@@ -20,6 +22,8 @@ describe("detectPlatform", () => {
     "https://evil.com/instagram.com/reel/abc",
     "https://www.youtube.com/redirect?q=https://evil.com",
     "https://www.google.com/url?q=https://evil.com",
+    "https://x.com/i/redirect?url=https://evil.com",
+    "https://twitter.com/intent/tweet",
   ])("rejects %s", (url) => expect(detectPlatform(url)).toBeNull());
 
   it("validates profile URLs", () => {

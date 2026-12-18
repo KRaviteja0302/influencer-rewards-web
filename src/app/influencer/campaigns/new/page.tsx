@@ -11,11 +11,10 @@ import { PageSkeleton } from "@/components/shared/states";
 import { invalidatePaths, useApiQuery } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api } from "@/lib/api";
-import { PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, PLATFORM_LABELS } from "@/lib/campaign-platform";
 import { formatINR } from "@/lib/format";
 import type { Campaign, CampaignFees } from "@/lib/types";
 
-const PLATFORMS: CampaignPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "GOOGLE_REVIEW"];
 
 /** Price per link and wallet money: the price is taken from the wallet when the campaign is sent. */
 function PriceBox({ fees }: { fees: CampaignFees }) {
@@ -25,7 +24,7 @@ function PriceBox({ fees }: { fees: CampaignFees }) {
         <Wallet className="size-4" /> Wallet: {formatINR(fees.availablePaise ?? 0)}
       </span>
       <span className="text-muted-foreground">
-        Price per link: {PLATFORMS.map((p) => `${PLATFORM_LABELS[p].label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`).join(" · ")}
+        Price per link: {ALL_PLATFORMS.filter((p) => fees.enabled?.[p] !== false).map((p) => `${PLATFORM_LABELS[p].label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`).join(" · ")}
       </span>
       <span className="text-muted-foreground">Add money in the mobile app (Wallet → Add money).</span>
     </div>
@@ -60,6 +59,9 @@ export default function NewCampaignPage() {
             onCancel={() => router.push("/influencer/campaigns")}
             linkNote={(p) => {
               if (!fees) return null;
+              if (fees.enabled?.[p] === false) {
+                return <span className="font-medium text-destructive">{PLATFORM_LABELS[p].label} campaigns are turned off right now. Please use another app.</span>;
+              }
               const price = fees.feesPaise[p] ?? 0;
               const short = price > (fees.availablePaise ?? 0);
               return (

@@ -9,18 +9,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input, RupeeInput, Textarea } from "@/components/ui/input";
 import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import { PlatformLabel } from "@/components/campaign/platform-label";
+import { Switch } from "@/components/ui/misc";
 import { paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import type { PaymentReceiver, SystemConfigEntry } from "@/lib/types";
 
-const PLATFORMS: CampaignPlatform[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "GOOGLE_REVIEW"];
+const PLATFORMS = ALL_PLATFORMS;
 const UPI_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$/;
 const invalidate = ["/admin/config", "/campaigns/fees"];
+const DEFAULT_ENABLED: Record<CampaignPlatform, boolean> = { INSTAGRAM: true, YOUTUBE: true, FACEBOOK: true, GOOGLE_REVIEW: true, X: false };
 
-function PricesCard({ fees }: { fees: Record<CampaignPlatform, number> }) {
-  const [values, setValues] = React.useState(() => Object.fromEntries(PLATFORMS.map((p) => [p, paiseToRupeesInput(fees[p] ?? 0)])) as Record<CampaignPlatform, string>);
+/** One row per app: on/off switch and price per link. */
+function PricesCard({ fees, enabled }: { fees: Partial<Record<CampaignPlatform, number>>; enabled: Partial<Record<CampaignPlatform, boolean>> }) {
+  const [values, setValues] = React.useState(() => Object.fromEntries(PLATFORMS.map((p) => [p, paiseToRupeesInput(fees[p] ?? 10_000)])) as Record<CampaignPlatform, string>);
+  const [on, setOn] = React.useState<Record<CampaignPlatform, boolean>>(() => ({ ...DEFAULT_ENABLED, ...enabled }));
   const [errors, setErrors] = React.useState<Partial<Record<CampaignPlatform, string>>>({});
-  const save = useApiAction((value: Record<CampaignPlatform, number>) => api.put("/admin/config/campaign.feesPaise", { value }), { success: "Prices saved", invalidate });
+  const save = useApiAction(
+    async (v: { fees: Record<CampaignPlatform, number>; enabled: Record<CampaignPlatform, boolean> }) => {
+      await api.put("/admin/config/campaign.feesPaise", { value: v.fees });
+      await api.put("/admin/config/campaign.platformsEnabled", { value: v.enabled });
+    },
+    { success: "Saved", invalidate },
+  );
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,25 +43,39 @@ function PricesCard({ fees }: { fees: Record<CampaignPlatform, number> }) {
       else out[p] = paise;
     }
     setErrors(errs);
-    if (Object.keys(errs).length === 0) save.mutate(out);
+    if (Object.keys(errs).length === 0) save.mutate({ fees: out, enabled: on });
   };
 
   return (
     <Card>
       <form onSubmit={submit} noValidate>
         <CardHeader>
-          <CardTitle>Price per link</CardTitle>
-          <CardDescription>Taken from the influencer&apos;s wallet when they post a campaign. ₹0 = free.</CardDescription>
+          <CardTitle>Apps and price per link</CardTitle>
+          <CardDescription>
+            Turn an app on or off for new campaigns. Off: influencers cannot post new links for it (running campaigns keep going). The price is taken
+            from the influencer&apos;s wallet. ₹0 = free.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-3">
           {PLATFORMS.map((p) => (
-            <Field key={p} label={PLATFORM_LABELS[p].label} htmlFor={`fee-${p}`} error={errors[p]}>
-              <RupeeInput id={`fee-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
-            </Field>
+            <div key={p} className="grid grid-cols-[1fr_auto] items-start gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_6rem_1fr] sm:items-center">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <PlatformLabel platform={p} />
+              </span>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={on[p]} onCheckedChange={(c) => setOn((v) => ({ ...v, [p]: c }))} aria-label={`${PLATFORM_LABELS[p].label} on or off`} />
+                <span className={on[p] ? "font-medium text-success" : "text-muted-foreground"}>{on[p] ? "On" : "Off"}</span>
+              </label>
+              <div className="col-span-2 sm:col-span-1">
+                <Field label="Price per link" htmlFor={`fee-${p}`} error={errors[p]}>
+                  <RupeeInput id={`fee-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
+                </Field>
+              </div>
+            </div>
           ))}
-          <div className="sm:col-span-2">
+          <div>
             <Button type="submit" loading={save.isPending}>
-              Save prices
+              Save apps and prices
             </Button>
           </div>
         </CardContent>
@@ -59,13 +84,14 @@ function PricesCard({ fees }: { fees: Record<CampaignPlatform, number> }) {
   );
 }
 
-type RewardKey = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_VISIT";
-const REWARD_PLATFORMS: RewardKey[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "GOOGLE_VISIT"];
+type RewardKey = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK" | "X" | "GOOGLE_VISIT";
+const REWARD_PLATFORMS: RewardKey[] = ["INSTAGRAM", "YOUTUBE", "FACEBOOK", "X", "GOOGLE_VISIT"];
 const REWARD_LABELS: Record<RewardKey, string> = {
   INSTAGRAM: "Instagram",
   YOUTUBE: "YouTube",
   FACEBOOK: "Facebook",
-  GOOGLE_VISIT: "Google: visit photo (₹0 = off)",
+  X: "X (Twitter)",
+  GOOGLE_VISIT: "Google visit photo",
 };
 
 function RewardsCard({ rewards }: { rewards: Partial<Record<RewardKey, number>> }) {
@@ -94,15 +120,15 @@ function RewardsCard({ rewards }: { rewards: Partial<Record<RewardKey, number>> 
       <form onSubmit={submit} noValidate>
         <CardHeader>
           <CardTitle>Reward per user</CardTitle>
-          <CardDescription>Paid to each user when you approve their proof. Used for new campaigns. Google reviews are never paid; the Google visit photo is a separate paid task.</CardDescription>
+          <CardDescription>Paid to each user when you approve their proof. Used for new campaigns. Google reviews are never paid; the Google visit photo is a separate paid task (₹0 = off).</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {REWARD_PLATFORMS.map((p) => (
             <Field key={p} label={REWARD_LABELS[p]} htmlFor={`reward-${p}`} error={errors[p]}>
               <RupeeInput id={`reward-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
             </Field>
           ))}
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="sm:col-span-2 lg:col-span-5">
             <Button type="submit" loading={save.isPending}>
               Save rewards
             </Button>
@@ -160,11 +186,12 @@ function PricesContent() {
   if (isLoading) return <PageSkeleton />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const get = (key: string) => data.data.find((c) => c.key === key)?.value;
-  const fees = (get("campaign.feesPaise") ?? {}) as Record<CampaignPlatform, number>;
+  const fees = (get("campaign.feesPaise") ?? {}) as Partial<Record<CampaignPlatform, number>>;
+  const enabled = (get("campaign.platformsEnabled") ?? {}) as Partial<Record<CampaignPlatform, boolean>>;
   const receiver = { upiId: "", payeeName: "", bankDetails: "", ...((get("payment.receiver") ?? {}) as Partial<PaymentReceiver>) };
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <PricesCard fees={fees} />
+      <PricesCard fees={fees} enabled={enabled} />
       <ReceiverCard receiver={receiver} />
       <div className="lg:col-span-2">
         <RewardsCard rewards={(get("campaign.rewardsPaise") ?? {}) as Partial<Record<RewardKey, number>>} />
@@ -176,7 +203,7 @@ function PricesContent() {
 export default function PricesPage() {
   return (
     <RequirePermission permission="CONFIG_MANAGE">
-      <PageHeader title="Prices & payment" description="Set the price per campaign link, the reward per user, and where influencers pay to add money." />
+      <PageHeader title="Prices & payment" description="Turn apps on or off, set the price per link and the reward per user, and where influencers pay to add money." />
       <PricesContent />
     </RequirePermission>
   );

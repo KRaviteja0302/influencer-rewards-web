@@ -413,6 +413,8 @@ export interface PaymentReceiver {
 /** GET /campaigns/fees */
 export interface CampaignFees {
   feesPaise: Record<CampaignPlatform, number>;
+  /** Apps switched on by the admin for new campaigns. */
+  enabled?: Partial<Record<CampaignPlatform, boolean>>;
   /** Spendable wallet money (influencers only). */
   availablePaise: number | null;
 }
