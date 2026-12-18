@@ -556,10 +556,21 @@ export interface MoneyAudit {
     userBalance: MoneyAuditBalance;
     withdrawalsOpenPaise: number;
     withdrawalsOpenCount: number;
+    openingBalancePaise: number;
+    openingAsOf: string;
     topupsAllTimePaise: number;
     withdrawalsPaidAllTimePaise: number;
     bankShouldHavePaise: number;
   };
+  daily: MoneyAuditDay[];
   influencers: MoneyAuditInfluencer[];
   users: MoneyAuditUser[];
+}
+export interface MoneyAuditDay {
+  date: string;
+  inPaise: number;
+  outPaise: number;
+  incomePaise: number;
+  rewardsPaise: number;
+  bankPaise: number | null;
 }

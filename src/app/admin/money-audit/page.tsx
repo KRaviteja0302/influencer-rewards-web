@@ -4,15 +4,29 @@ import * as React from "react";
 import { ArrowDownLeft, ArrowUpRight, Banknote, FileDown, Gift, Hourglass, Landmark, PiggyBank, Undo2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { RequirePermission } from "@/components/layout/guards";
+import { MoneyBarsChart, MoneyLineChart, type SeriesDef } from "@/components/shared/charts";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { DateRange, FilterBar } from "@/components/shared/filters";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
-import { useApiQuery } from "@/hooks/use-api";
-import { formatINR, formatNumber, istDayOffset, istDayToISO } from "@/lib/format";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, Input, RupeeInput } from "@/components/ui/input";
+import { useApiAction, useApiQuery } from "@/hooks/use-api";
+import { api } from "@/lib/api";
+import { formatDate, formatINR, formatNumber, istDayOffset, istDayToISO, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import type { MoneyAudit, MoneyAuditInfluencer, MoneyAuditUser } from "@/lib/types";
 import { downloadCsv } from "@/lib/utils";
+import { useAuth } from "@/providers/auth-provider";
+
+const IN_OUT: SeriesDef[] = [
+  { key: "inPaise", label: "Money in (added by influencers)", color: "var(--chart-1)" },
+  { key: "outPaise", label: "Money out (paid to users)", color: "var(--chart-2)" },
+];
+const INCOME_REWARDS: SeriesDef[] = [
+  { key: "incomePaise", label: "Our income", color: "var(--chart-1)" },
+  { key: "rewardsPaise", label: "Rewards to users", color: "var(--chart-2)" },
+];
 
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 const who = (x: { name: string | null; phone: string }) => (
@@ -31,6 +45,94 @@ function Section({ title, hint, children }: { title: string; hint: string; child
       </div>
       {children}
     </section>
+  );
+}
+
+function SumLine({ label, value, sign, strong }: { label: string; value: number | undefined; sign?: "+" | "−" | "="; strong?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between gap-4 py-2 ${strong ? "border-t pt-3 text-base font-semibold" : "text-sm"}`}>
+      <span className={strong ? "" : "text-muted-foreground"}>
+        <span className="mr-2 inline-block w-3 text-center">{sign ?? ""}</span>
+        {label}
+      </span>
+      <span className="tabular-nums">{formatINR(value)}</span>
+    </div>
+  );
+}
+
+/** Bank check: opening balance (typed by admin) + money in − money out = what the bank should show. */
+function BankCard({ audit, loading }: { audit: MoneyAudit | undefined; loading: boolean }) {
+  const { hasPermission } = useAuth();
+  const canEdit = hasPermission("CONFIG_MANAGE");
+  const n = audit?.now;
+  const [editing, setEditing] = React.useState(false);
+  const [amount, setAmount] = React.useState("");
+  const [asOf, setAsOf] = React.useState("");
+  const [error, setError] = React.useState<string>();
+  const save = useApiAction(
+    (value: { amountPaise: number; asOf: string }) => api.put("/admin/config/audit.openingBalance", { value }),
+    { success: "Starting balance saved", invalidate: ["/admin/reports/money", "/admin/config"], onSuccess: () => setEditing(false) },
+  );
+
+  const startEdit = () => {
+    setAmount(paiseToRupeesInput(n?.openingBalancePaise ?? 0));
+    setAsOf(n?.openingAsOf || istDayOffset(0));
+    setError(undefined);
+    setEditing(true);
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const paise = rupeesToPaise(amount || "0");
+    if (paise === null) return setError("Enter the amount in rupees, e.g. 5000");
+    if (!asOf) return setError("Pick the date of this balance");
+    setError(undefined);
+    save.mutate({ amountPaise: paise, asOf });
+  };
+
+  const day = n?.openingAsOf ? formatDate(istDayToISO(n.openingAsOf, "start")) : "";
+  const from = day ? `from ${day}` : "from the start";
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-2">
+        <div className="space-y-1">
+          <CardTitle>Bank check</CardTitle>
+          <CardDescription>Match the last line with your real bank balance. The dates above do not change it.</CardDescription>
+        </div>
+        {canEdit && !editing ? (
+          <Button variant="outline" size="sm" onClick={startEdit} disabled={loading}>
+            Set starting balance
+          </Button>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        {editing ? (
+          <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <Field label="Bank balance on that day" htmlFor="open-amt" error={error}>
+              <RupeeInput id="open-amt" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+            </Field>
+            <Field label="Date" htmlFor="open-date">
+              <Input id="open-date" type="date" value={asOf} max={istDayOffset(0)} onChange={(e) => setAsOf(e.target.value)} />
+            </Field>
+            <div className="flex gap-2">
+              <Button type="submit" loading={save.isPending}>
+                Save
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div className="max-w-xl">
+            <SumLine label={day ? `Starting balance on ${day}` : "Starting balance"} value={n?.openingBalancePaise} />
+            <SumLine sign="+" label={`Money in: added by influencers, ${from}`} value={n?.topupsAllTimePaise} />
+            <SumLine sign="−" label={`Money out: paid to users, ${from}`} value={n?.withdrawalsPaidAllTimePaise} />
+            <SumLine sign="=" label="Bank should have now" value={n?.bankShouldHavePaise} strong />
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -63,27 +165,32 @@ function MoneyAuditReport() {
 
   const exportCsv = () => {
     if (!a || !p || !n) return;
+    const line = (type: string, label: string, paise: number) => [type, label, "", rupees(paise), "", "", ""];
     const rows: (string | number)[][] = [
       ["Summary", "From", query.from ?? "", "", "", "", ""],
       ["Summary", "To", query.to ?? "", "", "", "", ""],
-      ["Summary", "Money added by influencers", "", rupees(p.topupsPaise), "", "", ""],
-      ["Summary", "Campaign prices taken", "", rupees(p.campaignFeesPaise), "", "", ""],
-      ["Summary", "Refunds to influencers", "", rupees(p.refundsPaise), "", "", ""],
-      ["Summary", "Our income", "", rupees(p.incomePaise), "", "", ""],
-      ["Summary", "Rewards given to users", "", rupees(p.rewardsPaidPaise), "", "", ""],
-      ["Summary", "Rewards waiting", "", rupees(p.rewardsWaitingPaise), "", "", ""],
-      ["Summary", "Withdrawals paid to users", "", rupees(p.withdrawalsPaidPaise), "", "", ""],
-      ["Summary", "Our profit", "", rupees(p.profitPaise), "", "", ""],
-      ["Now", "Influencer wallets", "", rupees(n.influencerBalance.totalPaise), "", "", ""],
-      ["Now", "User wallets", "", rupees(n.userBalance.totalPaise), "", "", ""],
-      ["Now", "Withdrawals waiting", "", rupees(n.withdrawalsOpenPaise), "", "", ""],
-      ["Now", "Money that should be in bank", "", rupees(n.bankShouldHavePaise), "", "", ""],
+      line("Summary", "Money added by influencers", p.topupsPaise),
+      line("Summary", "Campaign prices taken", p.campaignFeesPaise),
+      line("Summary", "Refunds to influencers", p.refundsPaise),
+      line("Summary", "Our income", p.incomePaise),
+      line("Summary", "Rewards given to users", p.rewardsPaidPaise),
+      line("Summary", "Rewards waiting", p.rewardsWaitingPaise),
+      line("Summary", "Withdrawals paid to users", p.withdrawalsPaidPaise),
+      line("Summary", "Our profit", p.profitPaise),
+      line("Bank", `Starting balance ${n.openingAsOf}`, n.openingBalancePaise),
+      line("Bank", "Money in", n.topupsAllTimePaise),
+      line("Bank", "Money out", n.withdrawalsPaidAllTimePaise),
+      line("Bank", "Bank should have", n.bankShouldHavePaise),
+      line("Now", "Influencer wallets", n.influencerBalance.totalPaise),
+      line("Now", "User wallets", n.userBalance.totalPaise),
+      line("Now", "Withdrawals waiting", n.withdrawalsOpenPaise),
+      ...a.daily.map((d) => ["Day", d.date, "", rupees(d.inPaise), rupees(d.outPaise), rupees(d.incomePaise), d.bankPaise === null ? "" : rupees(d.bankPaise)]),
       ...a.influencers.map((x) => ["Influencer", x.name ?? "", x.phone, rupees(x.addedPaise), rupees(x.campaignFeesPaise), rupees(x.refundsPaise), rupees(x.balancePaise)]),
       ...a.users.map((x) => ["User", x.name ?? "", x.phone, rupees(x.earnedPaise), rupees(x.waitingPaise), rupees(x.withdrawnPaise), rupees(x.balancePaise)]),
     ];
     downloadCsv(
       `money_audit_${range.from || "all"}_${range.to || "all"}.csv`,
-      ["Type", "Name", "Phone / date", "Amount or added / earned (INR)", "Prices / waiting (INR)", "Refunds / withdrawn (INR)", "Wallet now (INR)"],
+      ["Type", "Name / date", "Phone", "Amount · in · added · earned (INR)", "Out · prices · waiting (INR)", "Income · refunds · withdrawn (INR)", "Bank · wallet now (INR)"],
       rows,
     );
     toast.success("Downloaded");
@@ -114,23 +221,34 @@ function MoneyAuditReport() {
         </div>
       ) : null}
 
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Money in" value={formatINR(p?.topupsPaise)} hint={`Added by influencers · ${formatNumber(p?.topupsCount)} payments`} icon={ArrowDownLeft} tone="success" loading={loading} />
+        <StatCard label="Money out" value={formatINR(p?.withdrawalsPaidPaise)} hint={`Paid to users · ${formatNumber(p?.withdrawalsPaidCount)} payments`} icon={ArrowUpRight} tone="warning" loading={loading} />
+        <StatCard label="Our income" value={formatINR(p?.incomePaise)} hint="Campaign prices minus refunds" icon={PiggyBank} tone="success" loading={loading} />
+        <StatCard
+          label="Our profit"
+          value={formatINR(p?.profitPaise)}
+          hint="Income minus rewards to users"
+          icon={Landmark}
+          tone={(p?.profitPaise ?? 0) < 0 ? "danger" : "success"}
+          loading={loading}
+        />
+      </div>
+
+      <BankCard audit={a} loading={loading} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <MoneyBarsChart data={a?.daily} series={IN_OUT} title="Money in and out" description="Per day: added by influencers vs paid to users" loading={loading} />
+        <MoneyLineChart data={a?.daily} valueKey="bankPaise" label="Bank balance" title="Bank balance" description="What your bank should show at the end of each day" loading={loading} />
+      </div>
+      <MoneyBarsChart data={a?.daily} series={INCOME_REWARDS} title="Income and rewards" description="Per day: campaign prices minus refunds vs rewards given to users" loading={loading} />
+
       <Section title="In this period" hint="Money that moved between the dates above.">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Added by influencers" value={formatINR(p?.topupsPaise)} hint={`${formatNumber(p?.topupsCount)} payments`} icon={ArrowDownLeft} tone="success" loading={loading} />
           <StatCard label="Campaign prices" value={formatINR(p?.campaignFeesPaise)} hint={`${formatNumber(p?.campaignFeesCount)} campaigns`} icon={Banknote} loading={loading} />
-          <StatCard label="Refunds" value={formatINR(p?.refundsPaise)} hint={`${formatNumber(p?.refundsCount)} refunds`} icon={Undo2} tone="warning" loading={loading} />
-          <StatCard label="Our income" value={formatINR(p?.incomePaise)} hint="Prices minus refunds" icon={PiggyBank} tone="success" loading={loading} />
+          <StatCard label="Refunds" value={formatINR(p?.refundsPaise)} hint={`${formatNumber(p?.refundsCount)} refunds`} icon={Undo2} loading={loading} />
           <StatCard label="Rewards to users" value={formatINR(p?.rewardsPaidPaise)} hint={`${formatNumber(p?.rewardsPaidCount)} approved tasks`} icon={Gift} loading={loading} />
           <StatCard label="Rewards waiting" value={formatINR(p?.rewardsWaitingPaise)} hint={`${formatNumber(p?.rewardsWaitingCount)} not checked yet`} icon={Hourglass} tone="warning" loading={loading} />
-          <StatCard label="Paid to users" value={formatINR(p?.withdrawalsPaidPaise)} hint={`${formatNumber(p?.withdrawalsPaidCount)} payments`} icon={ArrowUpRight} loading={loading} />
-          <StatCard
-            label="Our profit"
-            value={formatINR(p?.profitPaise)}
-            hint="Income minus rewards given"
-            icon={Landmark}
-            tone={(p?.profitPaise ?? 0) < 0 ? "danger" : "success"}
-            loading={loading}
-          />
         </div>
         {p && (p.adjustmentsInPaise > 0 || p.adjustmentsOutPaise > 0) ? (
           <p className="text-sm text-muted-foreground">
@@ -139,15 +257,9 @@ function MoneyAuditReport() {
         ) : null}
       </Section>
 
-      <Section title="Right now" hint="Current balances. Not changed by the dates.">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label="Influencer wallets"
-            value={formatINR(n?.influencerBalance.totalPaise)}
-            hint={`${formatNumber(n?.influencerBalance.wallets)} wallets`}
-            icon={Wallet}
-            loading={loading}
-          />
+      <Section title="Wallets right now" hint="Money held in app wallets. The dates above do not change it.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatCard label="Influencer wallets" value={formatINR(n?.influencerBalance.totalPaise)} hint={`${formatNumber(n?.influencerBalance.wallets)} wallets`} icon={Wallet} loading={loading} />
           <StatCard
             label="User wallets"
             value={formatINR(n?.userBalance.totalPaise)}
@@ -162,14 +274,6 @@ function MoneyAuditReport() {
             icon={Hourglass}
             tone={(n?.withdrawalsOpenCount ?? 0) > 0 ? "warning" : "default"}
             href="/admin/withdrawals"
-            loading={loading}
-          />
-          <StatCard
-            label="Bank should have"
-            value={formatINR(n?.bankShouldHavePaise)}
-            hint={n ? `All time: received ${formatINR(n.topupsAllTimePaise)} − paid out ${formatINR(n.withdrawalsPaidAllTimePaise)}` : undefined}
-            icon={Landmark}
-            tone="success"
             loading={loading}
           />
         </div>

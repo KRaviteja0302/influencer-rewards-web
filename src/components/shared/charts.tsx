@@ -362,3 +362,112 @@ export function DevicesChart({
     </ChartCard>
   );
 }
+
+const moneyTick = (v: number) => `₹${formatCompact(v / 100)}`;
+const moneyFmt = (v: number) => formatINR(v);
+
+/** Grouped columns per day, money values (e.g. money in vs money out). */
+export function MoneyBarsChart<T extends { date: string }>({
+  data,
+  series,
+  title,
+  description,
+  loading,
+  className,
+}: {
+  data: T[] | undefined;
+  series: SeriesDef[];
+  title: string;
+  description?: string;
+  loading?: boolean;
+  className?: string;
+}) {
+  const rows = (data ?? []).map((d) => {
+    const r: Record<string, string | number> = { date: d.date };
+    for (const s of series) r[s.key] = Number((d as Record<string, unknown>)[s.key] ?? 0);
+    return r;
+  });
+  const empty = !rows.length || rows.every((r) => series.every((s) => !r[s.key]));
+  return (
+    <ChartCard
+      title={title}
+      description={description}
+      loading={loading}
+      empty={empty}
+      series={series}
+      className={className}
+      table={{
+        headers: ["Date", ...series.map((s) => s.label)],
+        rows: rows.map((r) => [formatShortDate(String(r.date)), ...series.map((s) => moneyFmt(Number(r[s.key])))]),
+      }}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} margin={{ top: 8, right: 12, left: -8, bottom: 0 }} barGap={2}>
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+          <XAxis dataKey="date" tickFormatter={formatShortDate} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
+          <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} allowDecimals={false} width={64} tickFormatter={moneyTick} />
+          <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.6 }} content={tooltipRenderer(series, moneyFmt, formatShortDate)} />
+          {series.map((s) => (
+            <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={18} />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+/** One money line over days (e.g. bank balance). Null values leave a gap. */
+export function MoneyLineChart<T extends { date: string }>({
+  data,
+  valueKey,
+  label,
+  title,
+  description,
+  loading,
+  className,
+}: {
+  data: T[] | undefined;
+  valueKey: keyof T & string;
+  label: string;
+  title: string;
+  description?: string;
+  loading?: boolean;
+  className?: string;
+}) {
+  const rows = (data ?? []).map((d) => {
+    const v = d[valueKey];
+    return { date: d.date, value: v === null || v === undefined ? null : Number(v) };
+  });
+  const empty = !rows.length || rows.every((r) => r.value === null);
+  const series: SeriesDef[] = [{ key: "value", label, color: "var(--chart-1)" }];
+  return (
+    <ChartCard
+      title={title}
+      description={description}
+      loading={loading}
+      empty={empty}
+      series={series}
+      className={className}
+      table={{ headers: ["Date", label], rows: rows.map((r) => [formatShortDate(r.date), r.value === null ? "—" : moneyFmt(r.value)]) }}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={rows} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+          <XAxis dataKey="date" tickFormatter={formatShortDate} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
+          <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} allowDecimals={false} width={64} tickFormatter={moneyTick} />
+          <Tooltip cursor={{ stroke: "var(--chart-axis)", strokeDasharray: "3 3" }} content={tooltipRenderer(series, moneyFmt, formatShortDate)} />
+          <Line
+            type="stepAfter"
+            dataKey="value"
+            name={label}
+            stroke="var(--chart-1)"
+            strokeWidth={2}
+            dot={false}
+            connectNulls={false}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
