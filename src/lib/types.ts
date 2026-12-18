@@ -246,6 +246,8 @@ export interface Campaign {
   platform?: CampaignPlatform;
   /** Name of the app (also for apps the admin added). */
   platformName?: string;
+  /** Count-based campaign (e.g. 100 likes); null = price per link. */
+  target?: CampaignTarget | null;
   status: CampaignStatus;
   rejectionReason: string | null;
   startDate: string;
@@ -413,10 +415,27 @@ export interface PaymentReceiver {
 }
 
 /** GET /campaigns/fees */
+export interface CountTaskOption {
+  task: "INSTAGRAM_LIKE" | "YOUTUBE_SHORT" | "YOUTUBE_LONG";
+  platform: string;
+  name: string;
+  unit: string;
+  pricePaise: number;
+  min: number;
+  max: number;
+  watchMinutes: number | null;
+}
+export interface CampaignTarget {
+  task: string;
+  count: number;
+}
+
 export interface CampaignFees {
   feesPaise: Partial<Record<CampaignPlatform, number>>;
   /** Apps switched on by the admin for new campaigns. */
   enabled?: Partial<Record<CampaignPlatform, boolean>>;
+  /** Count-based tasks switched on (e.g. Instagram likes). */
+  countTasks?: CountTaskOption[];
   /** Apps the admin added. */
   custom?: { key: string; name: string; domains: string[] }[];
   /** Spendable wallet money (influencers only). */

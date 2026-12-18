@@ -56,12 +56,15 @@ export default function NewCampaignPage() {
           {fees && <PriceBox fees={fees} />}
           <CampaignForm
             submitLabel="Pay and send"
+            countTasks={fees?.countTasks}
             onCancel={() => router.push("/influencer/campaigns")}
             linkNote={(p) => {
               if (!fees) return null;
               if (fees.enabled?.[p] === false) {
                 return <span className="font-medium text-destructive">{platformLabel(p).label} campaigns are turned off right now. Please use another app.</span>;
               }
+              // Count-based apps show their price in the "How many" box.
+              if (fees.countTasks?.some((t) => t.platform === p)) return null;
               const price = fees.feesPaise[p] ?? 0;
               const short = price > (fees.availablePaise ?? 0);
               return (

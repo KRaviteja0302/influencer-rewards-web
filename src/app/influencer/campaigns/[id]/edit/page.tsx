@@ -62,6 +62,7 @@ export default function EditCampaignPage() {
           {c.status === "REJECTED" && <RejectionNotice reason={c.rejectionReason ?? "No reason given."} title="Rejection reason" />}
           <CampaignForm
             initial={campaignToFormValues(c)}
+            fixedTarget={c.target}
             submitLabel={c.status === "REJECTED" ? "Save & resubmit" : "Save changes"}
             onCancel={() => router.push(`/influencer/campaigns/${c.id}`)}
             onSubmit={async (payload) => {

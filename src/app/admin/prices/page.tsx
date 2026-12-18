@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/shared/dialogs";
 import { Plus, Trash2 } from "lucide-react";
 import { PlatformLabel } from "@/components/campaign/platform-label";
 import { Switch } from "@/components/ui/misc";
-import { paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
+import { formatINR, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import type { PaymentReceiver, SystemConfigEntry } from "@/lib/types";
 
 const PLATFORMS = ALL_PLATFORMS;
@@ -100,6 +100,154 @@ const REWARD_LABELS: Record<RewardKey, string> = {
   X: "X (Twitter)",
   GOOGLE_VISIT: "Google visit photo",
 };
+
+type CountTaskKey = "INSTAGRAM_LIKE" | "YOUTUBE_SHORT" | "YOUTUBE_LONG";
+interface CountTaskSetting {
+  enabled: boolean;
+  pricePaise: number;
+  rewardPaise: number;
+  min: number;
+  max: number;
+  watchMinutes?: number;
+}
+const COUNT_TASKS: { key: CountTaskKey; title: string; hint: string }[] = [
+  { key: "INSTAGRAM_LIKE", title: "Instagram: likes", hint: "Influencer picks how many likes. Each user likes the post and sends a screenshot." },
+  { key: "YOUTUBE_SHORT", title: "YouTube: Short video", hint: "Each user watches the Short and comments, then sends a screenshot." },
+  { key: "YOUTUBE_LONG", title: "YouTube: Long video", hint: "Each user likes, comments and watches the minimum minutes, then sends a screenshot." },
+];
+const COUNT_DEFAULTS: Record<CountTaskKey, CountTaskSetting> = {
+  INSTAGRAM_LIKE: { enabled: false, pricePaise: 40, rewardPaise: 25, min: 50, max: 1000 },
+  YOUTUBE_SHORT: { enabled: false, pricePaise: 40, rewardPaise: 25, min: 50, max: 1000 },
+  YOUTUBE_LONG: { enabled: false, pricePaise: 100, rewardPaise: 60, min: 20, max: 1000, watchMinutes: 15 },
+};
+type CountForm = Record<CountTaskKey, { enabled: boolean; price: string; reward: string; min: string; max: string; minutes: string }>;
+type CountErrors = Partial<Record<CountTaskKey, Partial<Record<"price" | "reward" | "min" | "max" | "minutes", string>>>>;
+
+/** Count-based tasks: influencer pays count × price per person; each user gets the reward. */
+function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, CountTaskSetting>> }) {
+  const [form, setForm] = React.useState<CountForm>(() => {
+    const out = {} as CountForm;
+    for (const { key } of COUNT_TASKS) {
+      const v = { ...COUNT_DEFAULTS[key], ...saved[key] };
+      out[key] = {
+        enabled: v.enabled,
+        price: paiseToRupeesInput(v.pricePaise),
+        reward: paiseToRupeesInput(v.rewardPaise),
+        min: String(v.min),
+        max: String(v.max),
+        minutes: String(v.watchMinutes ?? 15),
+      };
+    }
+    return out;
+  });
+  const [errors, setErrors] = React.useState<CountErrors>({});
+  const save = useApiAction((value: Record<CountTaskKey, CountTaskSetting>) => api.put("/admin/config/campaign.countTasks", { value }), {
+    success: "Task settings saved",
+    invalidate,
+  });
+  const set = (k: CountTaskKey, patch: Partial<CountForm[CountTaskKey]>) => setForm((f) => ({ ...f, [k]: { ...f[k], ...patch } }));
+  const whole = (v: string, lo: number, hi: number) => (/^\d+$/.test(v.trim()) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs: CountErrors = {};
+    const out = {} as Record<CountTaskKey, CountTaskSetting>;
+    for (const { key } of COUNT_TASKS) {
+      const f = form[key];
+      const er: CountErrors[CountTaskKey] = {};
+      const price = rupeesToPaise(f.price);
+      const reward = rupeesToPaise(f.reward);
+      const min = whole(f.min, 1, 100_000);
+      const max = whole(f.max, 1, 100_000);
+      const minutes = whole(f.minutes, 1, 180);
+      if (price === null || price < 1 || price > 1_000_000) er.price = "Enter ₹0.01 to ₹10,000";
+      if (reward === null || reward < 1 || reward > 1_000_000) er.reward = "Enter ₹0.01 to ₹10,000";
+      if (min === null) er.min = "1 to 1,00,000";
+      if (max === null) er.max = "1 to 1,00,000";
+      if (min !== null && max !== null && min > max) er.min = "Must not be more than the largest";
+      if (key === "YOUTUBE_LONG" && minutes === null) er.minutes = "1 to 180";
+      if (Object.keys(er).length) errs[key] = er;
+      else
+        out[key] = {
+          enabled: f.enabled,
+          pricePaise: price!,
+          rewardPaise: reward!,
+          min: min!,
+          max: max!,
+          ...(key === "YOUTUBE_LONG" ? { watchMinutes: minutes! } : {}),
+        };
+    }
+    setErrors(errs);
+    if (Object.keys(errs).length === 0) save.mutate(out);
+  };
+
+  return (
+    <Card>
+      <form onSubmit={submit} noValidate>
+        <CardHeader>
+          <CardTitle>Tasks with a count</CardTitle>
+          <CardDescription>
+            On: the influencer chooses how many (e.g. 100 likes) and pays count × price per person. Each user gets the reward, and the campaign stops by
+            itself when that many are paid. Off: that app uses its normal price per link.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {COUNT_TASKS.map(({ key, title, hint }) => {
+            const f = form[key];
+            const price = rupeesToPaise(f.price) ?? 0;
+            const reward = rupeesToPaise(f.reward) ?? 0;
+            const example = Number(f.min) || 0;
+            return (
+              <div key={key} className="grid gap-3 rounded-lg border p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium">{title}</p>
+                    <p className="text-sm text-muted-foreground">{hint}</p>
+                  </div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch checked={f.enabled} onCheckedChange={(c) => set(key, { enabled: c })} aria-label={`${title} on or off`} />
+                    <span className={f.enabled ? "font-medium text-success" : "text-muted-foreground"}>{f.enabled ? "On" : "Off"}</span>
+                  </label>
+                </div>
+                <div className={`grid gap-3 sm:grid-cols-2 ${key === "YOUTUBE_LONG" ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+                  <Field label="Price per person" htmlFor={`ct-price-${key}`} error={errors[key]?.price}>
+                    <RupeeInput id={`ct-price-${key}`} value={f.price} onChange={(e) => set(key, { price: e.target.value })} />
+                  </Field>
+                  <Field label="Reward per user" htmlFor={`ct-reward-${key}`} error={errors[key]?.reward}>
+                    <RupeeInput id={`ct-reward-${key}`} value={f.reward} onChange={(e) => set(key, { reward: e.target.value })} />
+                  </Field>
+                  <Field label="Smallest count" htmlFor={`ct-min-${key}`} error={errors[key]?.min}>
+                    <Input id={`ct-min-${key}`} inputMode="numeric" value={f.min} onChange={(e) => set(key, { min: e.target.value })} />
+                  </Field>
+                  <Field label="Largest count" htmlFor={`ct-max-${key}`} error={errors[key]?.max}>
+                    <Input id={`ct-max-${key}`} inputMode="numeric" value={f.max} onChange={(e) => set(key, { max: e.target.value })} />
+                  </Field>
+                  {key === "YOUTUBE_LONG" && (
+                    <Field label="Minimum watch minutes" htmlFor={`ct-min-watch`} error={errors[key]?.minutes}>
+                      <Input id="ct-min-watch" inputMode="numeric" value={f.minutes} onChange={(e) => set(key, { minutes: e.target.value })} />
+                    </Field>
+                  )}
+                </div>
+                {example > 0 && price > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Example: {example} → influencer pays {formatINR(example * price)}, users get {formatINR(example * reward)}, you keep{" "}
+                    <span className={price < reward ? "font-medium text-destructive" : "font-medium text-foreground"}>{formatINR(example * (price - reward))}</span>
+                    {price < reward && " (reward is more than the price, so you lose money)"}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          <div>
+            <Button type="submit" loading={save.isPending}>
+              Save task settings
+            </Button>
+          </div>
+        </CardContent>
+      </form>
+    </Card>
+  );
+}
 
 function RewardsCard({ rewards }: { rewards: Partial<Record<RewardKey, number>> }) {
   const [values, setValues] = React.useState(
@@ -390,6 +538,9 @@ function PricesContent() {
     <div className="grid gap-6 lg:grid-cols-2">
       <PricesCard fees={fees} enabled={enabled} />
       <ReceiverCard receiver={receiver} />
+      <div className="lg:col-span-2">
+        <CountTasksCard saved={(get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, CountTaskSetting>>} />
+      </div>
       <div className="lg:col-span-2">
         <AddedAppsCard saved={custom} />
       </div>

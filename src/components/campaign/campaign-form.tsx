@@ -14,6 +14,7 @@ import { api, errorMessage, isApiError } from "@/lib/api";
 import { formatINR, humanize, istDayOffset, istDayToISO, paiseToRupeesInput, rupeesToPaise, toISTDateInput } from "@/lib/format";
 import { ACTIVITY_TYPES, type ActivityType, type Campaign } from "@/lib/types";
 import { ALL_PLATFORMS, detectPlatform, getCustomApps, isRewardFree, PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
+import type { CampaignTarget, CountTaskOption } from "@/lib/types";
 import { PlatformLabel } from "./platform-label";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -75,8 +76,17 @@ const reviewSchema = campaignSchema.safeExtend({
   activities: z.array(activitySchema.extend({ reward: z.string(), title: z.string(), maxPerUser: z.string() })),
 });
 
-const resolver: Resolver<CampaignFormValues> = (values, context, options) =>
-  zodResolver(isRewardFree(detectPlatform(values.reelUrl)) ? reviewSchema : campaignSchema)(values, context, options);
+/** Google reviews and count-based campaigns set their own budget and tasks, so those fields are not checked. */
+const makeResolver =
+  (simple: (link: string) => boolean): Resolver<CampaignFormValues> =>
+  (values, context, options) =>
+    zodResolver(simple(values.reelUrl) ? reviewSchema : campaignSchema)(values, context, options);
+
+/** "100 likes" or "50 people (Short video)". */
+export function targetText(t: { task: string; count: number }) {
+  if (t.task === "INSTAGRAM_LIKE") return `${t.count} likes`;
+  return `${t.count} people (${t.task === "YOUTUBE_SHORT" ? "Short video" : "Long video"})`;
+}
 
 const DEFAULT_TITLES: Record<ActivityType, string> = {
   LINK_CLICK: "Open the post via the tracking link",
@@ -197,14 +207,25 @@ export function CampaignForm({
   onSubmit,
   onCancel,
   linkNote,
+  countTasks = [],
+  fixedTarget,
 }: {
   initial?: CampaignFormValues;
+  /** Count-based tasks switched on by the admin (new campaigns). */
+  countTasks?: CountTaskOption[];
+  /** Editing a count-based campaign: its count cannot change. */
+  fixedTarget?: CampaignTarget | null;
   /** Extra line under the link, e.g. the price for this app. */
   linkNote?: (platform: CampaignPlatform) => React.ReactNode;
   submitLabel: string;
-  onSubmit: (payload: ReturnType<typeof formValuesToPayload>) => Promise<unknown>;
+  onSubmit: (payload: ReturnType<typeof formValuesToPayload> & { target?: CampaignTarget }) => Promise<unknown>;
   onCancel: () => void;
 }) {
+  const tasksFor = React.useCallback((link: string) => countTasks.filter((t) => t.platform === detectPlatform(link)), [countTasks]);
+  const resolver = React.useMemo(
+    () => makeResolver((link) => isRewardFree(detectPlatform(link)) || !!fixedTarget || tasksFor(link).length > 0),
+    [fixedTarget, tasksFor],
+  );
   const form = useForm<CampaignFormValues>({
     resolver,
     defaultValues: initial ?? {
@@ -223,14 +244,28 @@ export function CampaignForm({
   const { errors, isSubmitting } = form.formState;
   const [imageUrl, activities, budget, link] = useWatch({ control: form.control, name: ["imageUrl", "activities", "budget", "reelUrl"] });
   const platform = detectPlatform(link ?? "");
-  const rewardFree = isRewardFree(platform);
+  const options = tasksFor(link ?? "");
+  const [taskChoice, setTaskChoice] = React.useState<string>("");
+  const [countText, setCountText] = React.useState("");
+  const isShortLink = /youtube\.com\/shorts\//i.test(link ?? "");
+  const chosen = options.find((o) => o.task === taskChoice) ?? options.find((o) => (isShortLink ? o.task === "YOUTUBE_SHORT" : o.task !== "YOUTUBE_SHORT")) ?? options[0];
+  const count = /^\d+$/.test(countText.trim()) ? Number(countText) : chosen ? chosen.min : 0;
+  const countError = chosen && (count < chosen.min || count > chosen.max) ? `Choose between ${chosen.min} and ${chosen.max} ${chosen.unit}` : undefined;
+  // Google reviews and count-based campaigns: no budget and activity fields.
+  const rewardFree = isRewardFree(platform) || !!chosen || !!fixedTarget;
 
   const budgetPaise = rupeesToPaise(budget) ?? 0;
   const perUserMax = (activities ?? []).reduce((s, a) => s + (rupeesToPaise(a.reward) ?? 0) * (Number(a.maxPerUser) || 0), 0);
 
   const submit = form.handleSubmit(async (v) => {
+    if (countError) return;
     try {
-      await onSubmit(formValuesToPayload(v));
+      const payload = formValuesToPayload(v);
+      if (chosen || fixedTarget) {
+        delete (payload as { budgetPaise?: number }).budgetPaise;
+        delete (payload as { activities?: unknown }).activities;
+      }
+      await onSubmit(chosen ? { ...payload, target: { task: chosen.task, count } } : payload);
     } catch (e) {
       if (isApiError(e)) {
         const fieldErrors = e.fieldErrors;
@@ -268,8 +303,43 @@ export function CampaignForm({
             <p className="-mt-2 flex flex-wrap items-center gap-1.5 text-sm">
               <PlatformLabel platform={platform} />
               {linkNote?.(platform)}
-              {rewardFree && <span className="text-muted-foreground">No reward is paid, because Google does not allow paid reviews. Users send a screenshot of their review.</span>}
+              {isRewardFree(platform) && (
+                <span className="text-muted-foreground">No reward is paid, because Google does not allow paid reviews. Users send a screenshot of their review.</span>
+              )}
             </p>
+          )}
+          {fixedTarget && <p className="-mt-2 text-sm text-muted-foreground">This campaign is for {targetText(fixedTarget)}. The count cannot be changed.</p>}
+          {chosen && (
+            <div className="grid gap-3 rounded-lg border bg-muted/40 p-4 sm:grid-cols-2">
+              {options.length > 1 && (
+                <Field label="Video type" htmlFor="c-task">
+                  <select
+                    id="c-task"
+                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                    value={chosen.task}
+                    onChange={(e) => setTaskChoice(e.target.value)}
+                  >
+                    {options.map((o) => (
+                      <option key={o.task} value={o.task}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <Field label={`How many ${chosen.unit}?`} htmlFor="c-count" error={countError}>
+                <Input id="c-count" inputMode="numeric" value={countText || String(chosen.min)} onChange={(e) => setCountText(e.target.value)} aria-invalid={!!countError} />
+              </Field>
+              <p className="text-sm sm:col-span-2">
+                {chosen.task === "YOUTUBE_LONG" && `Each user likes, comments and watches at least ${chosen.watchMinutes} minutes. `}
+                {chosen.task === "YOUTUBE_SHORT" && "Each user watches the Short and comments. "}
+                {chosen.task === "INSTAGRAM_LIKE" && "Each user likes the post. "}
+                Price: <span className="font-semibold">{formatINR(count * chosen.pricePaise)}</span>{" "}
+                <span className="text-muted-foreground">
+                  ({count} × {formatINR(chosen.pricePaise)})
+                </span>
+              </p>
+            </div>
           )}
           <div className="grid gap-1.5">
             <Label>Cover image</Label>
