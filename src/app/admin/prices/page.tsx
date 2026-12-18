@@ -104,37 +104,50 @@ const REWARD_LABELS: Record<RewardKey, string> = {
 type CountTaskKey = "INSTAGRAM_LIKE" | "YOUTUBE_SHORT" | "YOUTUBE_LONG";
 interface CountTaskSetting {
   enabled: boolean;
+  size: number;
   pricePaise: number;
   rewardPaise: number;
-  min: number;
-  max: number;
+  maxPacks: number;
   watchMinutes?: number;
 }
-const COUNT_TASKS: { key: CountTaskKey; title: string; hint: string }[] = [
-  { key: "INSTAGRAM_LIKE", title: "Instagram: likes", hint: "Influencer picks how many likes. Each user likes the post and sends a screenshot." },
-  { key: "YOUTUBE_SHORT", title: "YouTube: Short video", hint: "Each user watches the Short and comments, then sends a screenshot." },
-  { key: "YOUTUBE_LONG", title: "YouTube: Long video", hint: "Each user likes, comments and watches the minimum minutes, then sends a screenshot." },
+const COUNT_TASKS: { key: CountTaskKey; title: string; hint: string; unit: string }[] = [
+  { key: "INSTAGRAM_LIKE", title: "Instagram: likes", hint: "Each user likes the post and sends a screenshot.", unit: "Likes" },
+  { key: "YOUTUBE_SHORT", title: "YouTube: Short video", hint: "Each user watches the Short and comments, then sends a screenshot.", unit: "People" },
+  { key: "YOUTUBE_LONG", title: "YouTube: Long video", hint: "Each user likes, comments and watches the minimum minutes, then sends a screenshot.", unit: "People" },
 ];
 const COUNT_DEFAULTS: Record<CountTaskKey, CountTaskSetting> = {
-  INSTAGRAM_LIKE: { enabled: false, pricePaise: 40, rewardPaise: 25, min: 50, max: 1000 },
-  YOUTUBE_SHORT: { enabled: false, pricePaise: 40, rewardPaise: 25, min: 50, max: 1000 },
-  YOUTUBE_LONG: { enabled: false, pricePaise: 100, rewardPaise: 60, min: 20, max: 1000, watchMinutes: 15 },
+  INSTAGRAM_LIKE: { enabled: false, size: 50, pricePaise: 2000, rewardPaise: 25, maxPacks: 1 },
+  YOUTUBE_SHORT: { enabled: false, size: 50, pricePaise: 2000, rewardPaise: 25, maxPacks: 1 },
+  YOUTUBE_LONG: { enabled: false, size: 20, pricePaise: 2000, rewardPaise: 60, maxPacks: 1, watchMinutes: 15 },
 };
-type CountForm = Record<CountTaskKey, { enabled: boolean; price: string; reward: string; min: string; max: string; minutes: string }>;
-type CountErrors = Partial<Record<CountTaskKey, Partial<Record<"price" | "reward" | "min" | "max" | "minutes", string>>>>;
+/** Settings saved before (price per person, smallest/largest count), shown as a price per link. */
+function upgradeOld(v: Record<string, unknown> | undefined): Partial<CountTaskSetting> | undefined {
+  if (!v || "size" in v || !("min" in v)) return v as Partial<CountTaskSetting> | undefined;
+  const size = Number(v.min) || 1;
+  return {
+    enabled: Boolean(v.enabled),
+    size,
+    pricePaise: Number(v.pricePaise) * size,
+    rewardPaise: Number(v.rewardPaise),
+    maxPacks: Math.min(50, Math.max(1, Math.floor((Number(v.max) || size) / size))),
+    watchMinutes: v.watchMinutes === undefined ? undefined : Number(v.watchMinutes),
+  };
+}
+type CountForm = Record<CountTaskKey, { enabled: boolean; size: string; price: string; reward: string; packs: string; minutes: string }>;
+type CountErrors = Partial<Record<CountTaskKey, Partial<Record<"size" | "price" | "reward" | "packs" | "minutes", string>>>>;
 
-/** Count-based tasks: influencer pays count × price per person; each user gets the reward. */
-function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, CountTaskSetting>> }) {
+/** Count-based tasks: one link = N likes (or people) for a price; each user gets the reward. */
+function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, Record<string, unknown>>> }) {
   const [form, setForm] = React.useState<CountForm>(() => {
     const out = {} as CountForm;
     for (const { key } of COUNT_TASKS) {
-      const v = { ...COUNT_DEFAULTS[key], ...saved[key] };
+      const v = { ...COUNT_DEFAULTS[key], ...upgradeOld(saved[key]) };
       out[key] = {
         enabled: v.enabled,
+        size: String(v.size),
         price: paiseToRupeesInput(v.pricePaise),
         reward: paiseToRupeesInput(v.rewardPaise),
-        min: String(v.min),
-        max: String(v.max),
+        packs: String(v.maxPacks),
         minutes: String(v.watchMinutes ?? 15),
       };
     }
@@ -155,25 +168,24 @@ function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, CountTa
     for (const { key } of COUNT_TASKS) {
       const f = form[key];
       const er: CountErrors[CountTaskKey] = {};
+      const size = whole(f.size, 1, 10_000);
       const price = rupeesToPaise(f.price);
       const reward = rupeesToPaise(f.reward);
-      const min = whole(f.min, 1, 100_000);
-      const max = whole(f.max, 1, 100_000);
+      const packs = whole(f.packs, 1, 50);
       const minutes = whole(f.minutes, 1, 180);
-      if (price === null || price < 1 || price > 1_000_000) er.price = "Enter ₹0.01 to ₹10,000";
+      if (size === null) er.size = "1 to 10,000";
+      if (price === null || price < 100 || price > 10_000_000) er.price = "Enter ₹1 to ₹1,00,000";
       if (reward === null || reward < 1 || reward > 1_000_000) er.reward = "Enter ₹0.01 to ₹10,000";
-      if (min === null) er.min = "1 to 1,00,000";
-      if (max === null) er.max = "1 to 1,00,000";
-      if (min !== null && max !== null && min > max) er.min = "Must not be more than the largest";
+      if (packs === null) er.packs = "1 to 50";
       if (key === "YOUTUBE_LONG" && minutes === null) er.minutes = "1 to 180";
       if (Object.keys(er).length) errs[key] = er;
       else
         out[key] = {
           enabled: f.enabled,
+          size: size!,
           pricePaise: price!,
           rewardPaise: reward!,
-          min: min!,
-          max: max!,
+          maxPacks: packs!,
           ...(key === "YOUTUBE_LONG" ? { watchMinutes: minutes! } : {}),
         };
     }
@@ -187,16 +199,20 @@ function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, CountTa
         <CardHeader>
           <CardTitle>Tasks with a count</CardTitle>
           <CardDescription>
-            On: the influencer chooses how many (e.g. 100 likes) and pays count × price per person. Each user gets the reward, and the campaign stops by
+            On: one link gets a fixed number of likes (or people) for your price, e.g. 50 likes = ₹20. Each user gets the reward, and the campaign stops by
             itself when that many are paid. Off: that app uses its normal price per link.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          {COUNT_TASKS.map(({ key, title, hint }) => {
+          {COUNT_TASKS.map(({ key, title, hint, unit }) => {
             const f = form[key];
+            const size = Number(f.size) || 0;
             const price = rupeesToPaise(f.price) ?? 0;
             const reward = rupeesToPaise(f.reward) ?? 0;
-            const example = Number(f.min) || 0;
+            const packs = Number(f.packs) || 0;
+            const usersGet = size * reward;
+            const keep = price - usersGet;
+            const lower = unit.toLowerCase();
             return (
               <div key={key} className="grid gap-3 rounded-lg border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -210,17 +226,17 @@ function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, CountTa
                   </label>
                 </div>
                 <div className={`grid gap-3 sm:grid-cols-2 ${key === "YOUTUBE_LONG" ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
-                  <Field label="Price per person" htmlFor={`ct-price-${key}`} error={errors[key]?.price}>
+                  <Field label={`${unit} per link`} htmlFor={`ct-size-${key}`} error={errors[key]?.size}>
+                    <Input id={`ct-size-${key}`} inputMode="numeric" value={f.size} onChange={(e) => set(key, { size: e.target.value })} />
+                  </Field>
+                  <Field label="Price per link" htmlFor={`ct-price-${key}`} error={errors[key]?.price}>
                     <RupeeInput id={`ct-price-${key}`} value={f.price} onChange={(e) => set(key, { price: e.target.value })} />
                   </Field>
                   <Field label="Reward per user" htmlFor={`ct-reward-${key}`} error={errors[key]?.reward}>
                     <RupeeInput id={`ct-reward-${key}`} value={f.reward} onChange={(e) => set(key, { reward: e.target.value })} />
                   </Field>
-                  <Field label="Smallest count" htmlFor={`ct-min-${key}`} error={errors[key]?.min}>
-                    <Input id={`ct-min-${key}`} inputMode="numeric" value={f.min} onChange={(e) => set(key, { min: e.target.value })} />
-                  </Field>
-                  <Field label="Largest count" htmlFor={`ct-max-${key}`} error={errors[key]?.max}>
-                    <Input id={`ct-max-${key}`} inputMode="numeric" value={f.max} onChange={(e) => set(key, { max: e.target.value })} />
+                  <Field label="Most links at once" htmlFor={`ct-packs-${key}`} error={errors[key]?.packs}>
+                    <Input id={`ct-packs-${key}`} inputMode="numeric" value={f.packs} onChange={(e) => set(key, { packs: e.target.value })} />
                   </Field>
                   {key === "YOUTUBE_LONG" && (
                     <Field label="Minimum watch minutes" htmlFor={`ct-min-watch`} error={errors[key]?.minutes}>
@@ -228,11 +244,12 @@ function CountTasksCard({ saved }: { saved: Partial<Record<CountTaskKey, CountTa
                     </Field>
                   )}
                 </div>
-                {example > 0 && price > 0 && (
+                {size > 0 && price > 0 && (
                   <p className="text-sm text-muted-foreground">
-                    Example: {example} → influencer pays {formatINR(example * price)}, users get {formatINR(example * reward)}, you keep{" "}
-                    <span className={price < reward ? "font-medium text-destructive" : "font-medium text-foreground"}>{formatINR(example * (price - reward))}</span>
-                    {price < reward && " (reward is more than the price, so you lose money)"}
+                    {size} {lower} → influencer pays {formatINR(price)}, users get {formatINR(usersGet)}, you {keep < 0 ? "lose" : "keep"}{" "}
+                    <span className={keep < 0 ? "font-medium text-destructive" : "font-medium text-foreground"}>{formatINR(Math.abs(keep))}</span>
+                    {keep < 0 && " (rewards are more than the price)"}.{" "}
+                    {packs > 1 ? `Influencer can choose up to ${size * packs} ${lower} (${formatINR(price * packs)}).` : `Only ${size} ${lower} per link.`}
                   </p>
                 )}
               </div>
@@ -539,7 +556,7 @@ function PricesContent() {
       <PricesCard fees={fees} enabled={enabled} />
       <ReceiverCard receiver={receiver} />
       <div className="lg:col-span-2">
-        <CountTasksCard saved={(get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, CountTaskSetting>>} />
+        <CountTasksCard saved={(get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, Record<string, unknown>>>} />
       </div>
       <div className="lg:col-span-2">
         <AddedAppsCard saved={custom} />

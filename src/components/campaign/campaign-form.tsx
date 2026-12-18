@@ -249,8 +249,11 @@ export function CampaignForm({
   const [countText, setCountText] = React.useState("");
   const isShortLink = /youtube\.com\/shorts\//i.test(link ?? "");
   const chosen = options.find((o) => o.task === taskChoice) ?? options.find((o) => (isShortLink ? o.task === "YOUTUBE_SHORT" : o.task !== "YOUTUBE_SHORT")) ?? options[0];
-  const count = /^\d+$/.test(countText.trim()) ? Number(countText) : chosen ? chosen.min : 0;
-  const countError = chosen && (count < chosen.min || count > chosen.max) ? `Choose between ${chosen.min} and ${chosen.max} ${chosen.unit}` : undefined;
+  // Choices like "50 likes ₹20", "100 likes ₹40" come from the admin's settings.
+  const choices = chosen?.options ?? [];
+  const picked = choices.find((o) => String(o.count) === countText) ?? choices[0];
+  const count = picked?.count ?? 0;
+  const countError = chosen && !picked ? "This task is not ready yet. Please try again later" : undefined;
   // Google reviews and count-based campaigns: no budget and activity fields.
   const rewardFree = isRewardFree(platform) || !!chosen || !!fixedTarget;
 
@@ -327,17 +330,28 @@ export function CampaignForm({
                   </select>
                 </Field>
               )}
-              <Field label={`How many ${chosen.unit}?`} htmlFor="c-count" error={countError}>
-                <Input id="c-count" inputMode="numeric" value={countText || String(chosen.min)} onChange={(e) => setCountText(e.target.value)} aria-invalid={!!countError} />
-              </Field>
+              {choices.length > 1 ? (
+                <Field label={`How many ${chosen.unit}?`} htmlFor="c-count" error={countError}>
+                  <select id="c-count" className="h-9 rounded-md border bg-background px-3 text-sm" value={String(count)} onChange={(e) => setCountText(e.target.value)}>
+                    {choices.map((o) => (
+                      <option key={o.count} value={String(o.count)}>
+                        {o.count} {chosen.unit} – {formatINR(o.pricePaise)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : (
+                countError && <p className="text-sm text-destructive">{countError}</p>
+              )}
               <p className="text-sm sm:col-span-2">
                 {chosen.task === "YOUTUBE_LONG" && `Each user likes, comments and watches at least ${chosen.watchMinutes} minutes. `}
                 {chosen.task === "YOUTUBE_SHORT" && "Each user watches the Short and comments. "}
                 {chosen.task === "INSTAGRAM_LIKE" && "Each user likes the post. "}
-                Price: <span className="font-semibold">{formatINR(count * chosen.pricePaise)}</span>{" "}
-                <span className="text-muted-foreground">
-                  ({count} × {formatINR(chosen.pricePaise)})
-                </span>
+                {picked && (
+                  <>
+                    {count} {chosen.unit}: <span className="font-semibold">{formatINR(picked.pricePaise)}</span>
+                  </>
+                )}
               </p>
             </div>
           )}

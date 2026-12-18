@@ -420,6 +420,8 @@ export interface CountTaskOption {
   platform: string;
   name: string;
   unit: string;
+  /** Each choice with its full price, e.g. 50 likes ₹20. */
+  options: { count: number; pricePaise: number }[];
   pricePaise: number;
   min: number;
   max: number;

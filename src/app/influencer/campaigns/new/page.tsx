@@ -16,6 +16,17 @@ import { useCampaignFees } from "@/hooks/use-campaign-fees";
 import { formatINR } from "@/lib/format";
 import type { Campaign, CampaignFees } from "@/lib/types";
 
+/** "Instagram 50 likes ₹20" for count tasks, otherwise "Facebook ₹100". */
+function priceText(fees: CampaignFees, p: string): string {
+  const label = platformLabel(p).label;
+  const tasks = (fees.countTasks ?? []).filter((t) => t.platform === p && t.options?.length);
+  if (tasks.length === 1) {
+    const o = tasks[0]!.options[0]!;
+    return `${label} ${o.count} ${tasks[0]!.unit} ${formatINR(o.pricePaise, { whole: true })}`;
+  }
+  if (tasks.length > 1) return `${label} from ${formatINR(Math.min(...tasks.map((t) => t.options[0]!.pricePaise)), { whole: true })}`;
+  return `${label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`;
+}
 
 /** Price per link and wallet money: the price is taken from the wallet when the campaign is sent. */
 function PriceBox({ fees }: { fees: CampaignFees }) {
@@ -25,7 +36,7 @@ function PriceBox({ fees }: { fees: CampaignFees }) {
         <Wallet className="size-4" /> Wallet: {formatINR(fees.availablePaise ?? 0)}
       </span>
       <span className="text-muted-foreground">
-        Price per link: {[...ALL_PLATFORMS, ...(fees.custom ?? []).map((c) => c.key)].filter((p) => fees.enabled?.[p] !== false).map((p) => `${platformLabel(p).label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`).join(" · ")}
+        Price per link: {[...ALL_PLATFORMS, ...(fees.custom ?? []).map((c) => c.key)].filter((p) => fees.enabled?.[p] !== false).map((p) => priceText(fees, p)).join(" · ")}
       </span>
       <span className="text-muted-foreground">Add money in the mobile app (Wallet → Add money).</span>
     </div>
