@@ -5,6 +5,7 @@ import {
   FileText,
   GalleryHorizontal,
   Gift,
+  Landmark,
   LayoutDashboard,
   Megaphone,
   MousePointerClick,
@@ -67,6 +68,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/withdrawals", label: "Withdrawals", icon: Banknote, permission: "WITHDRAWALS_MANAGE" },
       { href: "/admin/prices", label: "Prices & payment", icon: IndianRupee, permission: "CONFIG_MANAGE" },
       { href: "/admin/payments", label: "Payment reports", icon: Receipt, permission: "REPORTS_VIEW" },
+      { href: "/admin/money-audit", label: "Money audit", icon: Landmark, permission: "REPORTS_VIEW" },
     ],
   },
   {

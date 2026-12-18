@@ -503,3 +503,63 @@ export interface ClickResponse {
   isUnique: boolean;
   redirectUrl: string;
 }
+
+// ── Money audit (admin) ──
+export interface MoneyAuditBalance {
+  availablePaise: number;
+  pendingPaise: number;
+  lockedPaise: number;
+  totalPaise: number;
+  wallets: number;
+}
+export interface MoneyAuditInfluencer {
+  userId: string;
+  name: string | null;
+  phone: string;
+  addedPaise: number;
+  campaignFeesPaise: number;
+  refundsPaise: number;
+  balancePaise: number;
+}
+export interface MoneyAuditUser {
+  userId: string;
+  name: string | null;
+  phone: string;
+  earnedPaise: number;
+  waitingPaise: number;
+  withdrawnPaise: number;
+  balancePaise: number;
+}
+export interface MoneyAudit {
+  from: string;
+  to: string;
+  period: {
+    topupsPaise: number;
+    topupsCount: number;
+    campaignFeesPaise: number;
+    campaignFeesCount: number;
+    refundsPaise: number;
+    refundsCount: number;
+    incomePaise: number;
+    rewardsPaidPaise: number;
+    rewardsPaidCount: number;
+    rewardsWaitingPaise: number;
+    rewardsWaitingCount: number;
+    withdrawalsPaidPaise: number;
+    withdrawalsPaidCount: number;
+    adjustmentsInPaise: number;
+    adjustmentsOutPaise: number;
+    profitPaise: number;
+  };
+  now: {
+    influencerBalance: MoneyAuditBalance;
+    userBalance: MoneyAuditBalance;
+    withdrawalsOpenPaise: number;
+    withdrawalsOpenCount: number;
+    topupsAllTimePaise: number;
+    withdrawalsPaidAllTimePaise: number;
+    bankShouldHavePaise: number;
+  };
+  influencers: MoneyAuditInfluencer[];
+  users: MoneyAuditUser[];
+}
