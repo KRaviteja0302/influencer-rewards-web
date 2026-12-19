@@ -274,7 +274,7 @@ function CountTasksCard({
                     <span className={f.enabled ? "font-medium text-success" : "text-muted-foreground"}>{f.enabled ? "On" : "Off"}</span>
                   </label>
                 </div>
-                <div className={`grid gap-3 sm:grid-cols-2 ${key === "YOUTUBE_LONG" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+                <div className={`grid items-start gap-3 sm:grid-cols-2 ${key === "YOUTUBE_LONG" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                   <Field label={`${unit} per link`} htmlFor={`ct-size-${key}`} error={errors[key]?.size}>
                     <Input id={`ct-size-${key}`} inputMode="numeric" value={f.size} onChange={(e) => set(key, { size: e.target.value })} />
                   </Field>
@@ -314,7 +314,16 @@ function CountTasksCard({
 }
 
 /** `counted`: apps whose links all have a count. Their users share the price, so they have no reward setting. */
-function RewardsCard({ rewards, counted }: { rewards: Partial<Record<RewardKey, number>>; counted: string[] }) {
+function RewardsCard({
+  rewards,
+  counted,
+  shares,
+}: {
+  rewards: Partial<Record<RewardKey, number>>;
+  counted: string[];
+  /** Count tasks that are on, with the reward worked out from the price. */
+  shares: { key: CountTaskKey; title: string; people: number; rewardPaise: number }[];
+}) {
   const [values, setValues] = React.useState(
     () => Object.fromEntries(REWARD_PLATFORMS.map((p) => [p, paiseToRupeesInput(rewards[p] ?? 1000)])) as Record<RewardKey, string>,
   );
@@ -340,9 +349,14 @@ function RewardsCard({ rewards, counted }: { rewards: Partial<Record<RewardKey, 
       <form onSubmit={submit} noValidate>
         <CardHeader>
           <CardTitle>Reward per user</CardTitle>
-          <CardDescription>For links without a count: paid to each user when you approve their proof. Tasks with a count share the price by themselves. Google reviews are never paid; the Google visit photo is a separate paid task (₹0 = off).</CardDescription>
+          <CardDescription>Paid to each user when you approve their proof. Grey boxes are tasks with a count: the system works out the reward from the price. Google reviews are never paid; the Google visit photo is a separate paid task (₹0 = off).</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {shares.map((x) => (
+            <Field key={x.key} label={x.title} htmlFor={`share-${x.key}`} hint={`By itself, for ${x.people} ${x.key === "INSTAGRAM_LIKE" ? "likes" : "people"}`}>
+              <RupeeInput id={`share-${x.key}`} value={paiseToRupeesInput(x.rewardPaise)} readOnly className="bg-muted" />
+            </Field>
+          ))}
           {REWARD_PLATFORMS.filter((p) => !counted.includes(p)).map((p) => (
             <Field key={p} label={REWARD_LABELS[p]} htmlFor={`reward-${p}`} error={errors[p]}>
               <RupeeInput id={`reward-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
@@ -675,6 +689,11 @@ function PricesContent() {
   const tasks = (get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, Record<string, unknown>>>;
   const platformFee: PlatformFee = { type: "FIXED", value: 0, ...((get("campaign.platformFee") ?? {}) as Partial<PlatformFee>) };
   const counted: string[] = COUNT_TASKS.filter(({ key }) => tasks[key]?.enabled).map(({ key }) => TASK_APP[key]);
+  const shares = COUNT_TASKS.filter(({ key }) => tasks[key]?.enabled).map(({ key, title }) => {
+    const people = { ...COUNT_DEFAULTS[key], ...upgradeOld(tasks[key]) }.size;
+    const price = fees[TASK_APP[key]] ?? 10_000;
+    return { key, title, people, rewardPaise: Math.floor((price - platformFeeOn(price, platformFee)) / people) };
+  });
   const uncounted: UncountedRule = (app) => {
     if (counted.includes(app)) return null;
     const reward = app === "GOOGLE_REVIEW" ? (rewards.GOOGLE_VISIT ?? 1000) : (rewards[app as RewardKey] ?? 1000);
@@ -695,7 +714,7 @@ function PricesContent() {
         <AddedAppsCard saved={custom} platformFee={platformFee} />
       </div>
       <div className="lg:col-span-2">
-        <RewardsCard rewards={rewards} counted={counted} />
+        <RewardsCard rewards={rewards} counted={counted} shares={shares} />
       </div>
     </div>
   );
