@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactDetails } from "@/components/legal/contact-details";
-import { Bullets, LegalPage, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
+import { Bullets, LegalPage, RefundExample, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
@@ -13,8 +13,15 @@ const link = "font-medium text-primary underline underline-offset-4";
 export default function TermsPage() {
   return (
     <LegalPage
+      path="/terms"
       title="Terms & Conditions"
       updated="19 December 2026"
+      summary={[
+        "You must be 18 or older, with one account per person.",
+        "Users are paid after we approve their screenshot.",
+        "Influencers see the price before paying. Our fee is inside it.",
+        "If a campaign with a target ends early, the money for the missing people comes back.",
+      ]}
       intro={
         <p>
           These are the rules for using the {STORE_APP_NAME} app and website. By creating an account or using the app you agree to them. If you do not agree,
@@ -85,12 +92,12 @@ export default function TermsPage() {
           items={[
             "If we reject your campaign, or you cancel it before it first goes live, the full amount including the platform fee goes back to your wallet.",
             "Campaigns with a target (for example 50 likes): if the campaign has ended, or you cancel it after it went live, with fewer approved screenshots than the target, the part of the price meant for the missing people goes back to your wallet. This happens after all sent screenshots are checked. The platform fee is kept.",
-            "Example: you pay ₹30 for 50 likes, with ₹10 platform fee inside. 30 likes come. ₹8 goes back to your wallet for the 20 missing likes.",
             "Campaigns without a target: there is no refund after the campaign has gone live, even if you cancel or pause it.",
             "Refunds go to your wallet in the app, not to your bank or UPI.",
             "If you think we charged you by mistake, contact us and we will check it.",
           ]}
         />
+        <RefundExample />
       </Section>
 
       <Section title="7. Other apps have their own rules">

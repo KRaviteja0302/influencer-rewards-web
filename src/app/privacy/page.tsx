@@ -13,8 +13,15 @@ const link = "font-medium text-primary underline underline-offset-4";
 export default function PrivacyPage() {
   return (
     <LegalPage
+      path="/privacy"
       title="Privacy Policy"
       updated="19 December 2026"
+      summary={[
+        "We do not sell your information or show third-party ads.",
+        "We never ask for your Instagram, YouTube, Google or bank password.",
+        "Influencers cannot see your full phone number, UPI ID or bank details.",
+        "You can ask us to delete your account at any time. We finish within 30 days.",
+      ]}
       intro={
         <p>
           This page explains what information the {STORE_APP_NAME} app and website collect, why, who can see it, and how you can delete it. We do not sell your

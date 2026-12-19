@@ -9,9 +9,19 @@ export const metadata: Metadata = {
   description: `Ask ${STORE_APP_NAME} to delete your account and data.`,
 };
 
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid content-start gap-3 rounded-xl border bg-card p-5 leading-7">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 export default function DeleteAccountPage() {
   return (
     <LegalPage
+      path="/delete-account"
       title="Delete your account"
       updated="19 December 2026"
       intro={<p>Ask us to delete your {STORE_APP_NAME} account and the data in it. You do not need to have the app installed.</p>}
@@ -28,23 +38,30 @@ export default function DeleteAccountPage() {
         />
       </Section>
 
-      <Section title="What is deleted">
-        <p>
-          Your phone number, email, password, name, photo, date of birth, gender, city, state, Instagram username, saved UPI ID, task screenshots and notes, and
-          notifications. We finish within 30 days. It cannot be undone.
-        </p>
-      </Section>
-
-      <Section title="What we keep">
-        <p>
-          Payment records, support messages, and security and admin logs. We need them for tax, accounts, disputes and stopping fraud, and keep them only as long as
-          the law or these reasons require. See the{" "}
-          <Link href="/privacy" className="font-medium text-primary underline underline-offset-4">
-            Privacy Policy
-          </Link>
-          .
-        </p>
-      </Section>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Part title="What is deleted">
+          <Bullets
+            items={[
+              "Phone number, email and password",
+              "Name, photo, date of birth, gender, city and state",
+              "Instagram username and saved UPI ID",
+              "Task screenshots and notes",
+              "Notifications",
+            ]}
+          />
+          <p>We finish within 30 days. It cannot be undone.</p>
+        </Part>
+        <Part title="What we keep">
+          <Bullets items={["Payment records", "Support messages", "Security and admin logs"]} />
+          <p>
+            We need them for tax, accounts, disputes and stopping fraud, and keep them only as long as the law or these reasons require. See the{" "}
+            <Link href="/privacy" className="font-medium text-primary underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </Part>
+      </div>
 
       <Section title="Other ways">
         <p>In the app: Profile → Delete account. Or contact us:</p>

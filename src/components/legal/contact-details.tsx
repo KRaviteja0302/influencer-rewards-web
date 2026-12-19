@@ -22,11 +22,11 @@ export function ContactDetails() {
   if (c?.grievanceOfficer) rows.push(["Grievance officer", c.grievanceOfficer]);
   rows.push(["In the app", "Profile → Help & support → Contact us"]);
   return (
-    <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[10rem_1fr]">
+    <dl className="divide-y rounded-xl border bg-card px-5">
       {rows.map(([label, value]) => (
-        <div key={label} className="contents">
+        <div key={label} className="py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-6">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="mb-2 whitespace-pre-line sm:mb-0">{value}</dd>
+          <dd className="whitespace-pre-line break-words">{value}</dd>
         </div>
       ))}
     </dl>
