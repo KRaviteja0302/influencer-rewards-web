@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EyeOff, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { ContactDetails } from "@/components/legal/contact-details";
 import { Bullets, LegalPage, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
 
@@ -17,10 +18,10 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       updated="19 December 2026"
       summary={[
-        "We do not sell your information or show third-party ads.",
-        "We never ask for your Instagram, YouTube, Google or bank password.",
-        "Influencers cannot see your full phone number, UPI ID or bank details.",
-        "You can ask us to delete your account at any time. We finish within 30 days.",
+        { icon: ShieldCheck, text: "We do not sell your information or show third-party ads." },
+        { icon: KeyRound, text: "We never ask for your Instagram, YouTube, Google or bank password." },
+        { icon: EyeOff, text: "Influencers cannot see your full phone number, UPI ID or bank details." },
+        { icon: Trash2, text: "You can ask us to delete your account at any time. We finish within 30 days." },
       ]}
       intro={
         <p>

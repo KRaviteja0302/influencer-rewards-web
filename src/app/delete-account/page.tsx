@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactDetails } from "@/components/legal/contact-details";
 import { Bullets, LegalPage, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
+import { cn } from "@/lib/utils";
 import { DeleteForm } from "./delete-form";
 
 export const metadata: Metadata = {
@@ -9,9 +10,9 @@ export const metadata: Metadata = {
   description: `Ask ${STORE_APP_NAME} to delete your account and data.`,
 };
 
-function Part({ title, children }: { title: string; children: React.ReactNode }) {
+function Part({ title, className, children }: { title: string; className: string; children: React.ReactNode }) {
   return (
-    <section className="grid content-start gap-3 rounded-xl border bg-card p-5 leading-7">
+    <section className={cn("grid content-start gap-3 rounded-xl p-5 leading-7", className)}>
       <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
@@ -39,7 +40,7 @@ export default function DeleteAccountPage() {
       </Section>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Part title="What is deleted">
+        <Part title="What is deleted" className="bg-brand-coral/12 dark:bg-brand-coral/20">
           <Bullets
             items={[
               "Phone number, email and password",
@@ -51,7 +52,7 @@ export default function DeleteAccountPage() {
           />
           <p>We finish within 30 days. It cannot be undone.</p>
         </Part>
-        <Part title="What we keep">
+        <Part title="What we keep" className="bg-brand-violet/10 dark:bg-brand-violet/30">
           <Bullets items={["Payment records", "Support messages", "Security and admin logs"]} />
           <p>
             We need them for tax, accounts, disputes and stopping fraud, and keep them only as long as the law or these reasons require. See the{" "}

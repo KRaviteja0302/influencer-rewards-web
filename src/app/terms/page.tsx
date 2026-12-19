@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Tag, Undo2, UserCheck, Wallet } from "lucide-react";
 import { ContactDetails } from "@/components/legal/contact-details";
 import { Bullets, LegalPage, RefundExample, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
 
@@ -17,10 +18,10 @@ export default function TermsPage() {
       title="Terms & Conditions"
       updated="19 December 2026"
       summary={[
-        "You must be 18 or older, with one account per person.",
-        "Users are paid after we approve their screenshot.",
-        "Influencers see the price before paying. Our fee is inside it.",
-        "If a campaign with a target ends early, the money for the missing people comes back.",
+        { icon: UserCheck, text: "You must be 18 or older, with one account per person." },
+        { icon: Wallet, text: "Users are paid after we approve their screenshot." },
+        { icon: Tag, text: "Influencers see the price before paying. Our fee is inside it." },
+        { icon: Undo2, text: "If a campaign with a target ends early, the money for the missing people comes back." },
       ]}
       intro={
         <p>

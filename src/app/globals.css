@@ -77,6 +77,16 @@
   --chart-axis: #9c9c9c;
 }
 
+/* The mobile app's brand colours (mobile/lib/core/theme/app_colors.dart), used on the public pages. */
+@theme {
+  --color-brand-ink: #1b1240;
+  --color-brand-deep: #2a1b66;
+  --color-brand-violet: #5232e0;
+  --color-brand-saffron: #ff9f43;
+  --color-brand-coral: #ff5f7e;
+  --color-brand-green: #12b76a;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
