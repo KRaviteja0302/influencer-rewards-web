@@ -31,11 +31,11 @@ function pickBuiltin<T>(v: Partial<Record<string, T>>): Partial<Record<BuiltinPl
 function KeepText({ price, people, reward, platformFee }: { price: number; people: number; reward: number; platformFee?: PlatformFee }) {
   const fee = platformFeeOn(price, platformFee);
   const usersGet = people * reward;
-  const keep = price + fee - usersGet;
+  const keep = price - usersGet;
   return (
     <>
       Influencer pays {formatINR(price)}
-      {fee > 0 && ` + ${formatINR(fee)} platform fee`}. Users can get {formatINR(usersGet)} ({people} people, {formatINR(reward)} each). You{" "}
+      {fee > 0 && `, with ${formatINR(fee)} platform fee inside`}. Users can get {formatINR(usersGet)} ({people} people, {formatINR(reward)} each). You{" "}
       <span className={keep < 0 ? "font-medium text-destructive" : "font-medium text-success"}>
         {keep < 0 ? "can lose" : "keep"} {formatINR(Math.abs(keep))}
       </span>
@@ -170,20 +170,18 @@ function upgradeOld(v: Record<string, unknown> | undefined): Partial<CountTaskSe
 }
 type CountForm = Record<CountTaskKey, { enabled: boolean; size: string; packs: string; minutes: string }>;
 type CountErrors = Partial<Record<CountTaskKey, Partial<Record<"size" | "packs" | "minutes", string>>>>;
-/** Each task uses the app's "Price per link" and "Reward per user" (one setting for all links of an app). */
+/** Each task uses the app's "Price per link". Users share what is left after the platform fee. */
 const TASK_APP: Record<CountTaskKey, "INSTAGRAM" | "YOUTUBE"> = { INSTAGRAM_LIKE: "INSTAGRAM", YOUTUBE_SHORT: "YOUTUBE", YOUTUBE_LONG: "YOUTUBE" };
 
-/** Count-based tasks: one link = N likes (or people) for a price; each user gets the reward. */
+/** Count-based tasks: one link = N likes (or people) for a price; the users share it after the platform fee. */
 function CountTasksCard({
   saved,
   fees,
-  rewards,
   platformFee,
 }: {
   saved: Partial<Record<CountTaskKey, Record<string, unknown>>>;
   fees: Partial<Record<string, number>>;
   platformFee: PlatformFee;
-  rewards: Partial<Record<RewardKey, number>>;
 }) {
   const [form, setForm] = React.useState<CountForm>(() => {
     const out = {} as CountForm;
@@ -238,8 +236,8 @@ function CountTasksCard({
         <CardHeader>
           <CardTitle>Tasks with a count</CardTitle>
           <CardDescription>
-            On: one link gets a fixed number of likes (or people), and the campaign stops by itself when that many are paid. The price comes from &quot;Apps and price per link&quot; above and the reward
-            from &quot;Reward per user&quot; below, so you change each one in only one place.
+            On: one link gets a fixed number of likes (or people), and the campaign stops by itself when that many are paid. Your platform fee is taken from the price and the users share the
+            rest, so you never lose. If fewer people come, the money for the missing ones goes back to the influencer.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -248,7 +246,7 @@ function CountTasksCard({
             const size = Number(f.size) || 0;
             const app = TASK_APP[key];
             const price = fees[app] ?? 10_000;
-            const reward = rewards[app] ?? 1000;
+            const reward = size > 0 ? Math.floor((price - platformFeeOn(price, platformFee)) / size) : 0;
             const packs = Number(f.packs) || 0;
             const lower = unit.toLowerCase();
             return (
@@ -279,7 +277,10 @@ function CountTasksCard({
                     </Field>
                   )}
                 </div>
-                {size > 0 && (
+                {size > 0 && reward < 1 && (
+                  <p className="text-sm font-medium text-destructive">Nothing is left for the users, so influencers cannot post this. Set a higher price, fewer {lower} or a smaller platform fee.</p>
+                )}
+                {size > 0 && reward >= 1 && (
                   <p className="text-sm text-muted-foreground">
                     {size} {lower}: <KeepText price={price} people={size} reward={reward} platformFee={platformFee} />{" "}
                     {packs > 1 ? `Influencer can choose up to ${size * packs} ${lower} (${formatINR(price * packs)}).` : `Only ${size} ${lower} per link.`}
@@ -299,7 +300,8 @@ function CountTasksCard({
   );
 }
 
-function RewardsCard({ rewards, budget }: { rewards: Partial<Record<RewardKey, number>>; budget: number }) {
+/** `counted`: apps whose links all have a count. Their users share the price, so they have no reward setting. */
+function RewardsCard({ rewards, budget, counted }: { rewards: Partial<Record<RewardKey, number>>; budget: number; counted: string[] }) {
   const [values, setValues] = React.useState(
     () => Object.fromEntries(REWARD_PLATFORMS.map((p) => [p, paiseToRupeesInput(rewards[p] ?? 1000)])) as Record<RewardKey, string>,
   );
@@ -336,10 +338,10 @@ function RewardsCard({ rewards, budget }: { rewards: Partial<Record<RewardKey, n
       <form onSubmit={submit} noValidate>
         <CardHeader>
           <CardTitle>Reward per user</CardTitle>
-          <CardDescription>Paid to each user when you approve their proof. Used for new campaigns. Google reviews are never paid; the Google visit photo is a separate paid task (₹0 = off).</CardDescription>
+          <CardDescription>For links without a count: paid to each user when you approve their proof. Tasks with a count share the price by themselves. Google reviews are never paid; the Google visit photo is a separate paid task (₹0 = off).</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {REWARD_PLATFORMS.map((p) => (
+          {REWARD_PLATFORMS.filter((p) => !counted.includes(p)).map((p) => (
             <Field key={p} label={REWARD_LABELS[p]} htmlFor={`reward-${p}`} error={errors[p]}>
               <RupeeInput id={`reward-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
             </Field>
@@ -604,7 +606,7 @@ function AddedAppsCard({ saved, budget, platformFee }: { saved: SavedApp[]; budg
   );
 }
 
-/** Added on top of the campaign price. Influencers see it; users never do. */
+/** Taken from inside the price. Influencers see it; users never do. */
 function PlatformFeeCard({ saved }: { saved: PlatformFee }) {
   const [type, setType] = React.useState<PlatformFee["type"]>(saved.type);
   const [value, setValue] = React.useState(saved.type === "PERCENT" ? String(saved.value) : paiseToRupeesInput(saved.value));
@@ -626,7 +628,7 @@ function PlatformFeeCard({ saved }: { saved: PlatformFee }) {
       <form onSubmit={submit} noValidate>
         <CardHeader>
           <CardTitle>Platform fee</CardTitle>
-          <CardDescription>Added to the price of every new campaign. Only the influencer sees it, users never do. 0 = no fee.</CardDescription>
+          <CardDescription>Your part of the price, taken first. The influencer pays nothing extra. Only the influencer sees it, users never do. 0 = no fee.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
@@ -640,7 +642,7 @@ function PlatformFeeCard({ saved }: { saved: PlatformFee }) {
                   setError(undefined);
                 }}
               >
-                <option value="FIXED">Fixed ₹ per campaign</option>
+                <option value="FIXED">Fixed ₹ per link</option>
                 <option value="PERCENT">Percent of the price</option>
               </NativeSelect>
             </Field>
@@ -654,7 +656,7 @@ function PlatformFeeCard({ saved }: { saved: PlatformFee }) {
           </div>
           {example !== null && (
             <p className="text-sm text-muted-foreground">
-              Example: price {formatINR(10_000)} + platform fee {formatINR(example)} → influencer pays <span className="font-medium text-foreground">{formatINR(10_000 + example)}</span>.
+              Example: influencer pays {formatINR(10_000)} → you take <span className="font-medium text-foreground">{formatINR(example)}</span> and {formatINR(10_000 - example)} is left.
             </p>
           )}
           <div>
@@ -680,8 +682,9 @@ function PricesContent() {
   const tasks = (get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, Record<string, unknown>>>;
   const budget = Number(get("campaign.defaultBudgetPaise") ?? 100_000);
   const platformFee: PlatformFee = { type: "FIXED", value: 0, ...((get("campaign.platformFee") ?? {}) as Partial<PlatformFee>) };
+  const counted: string[] = COUNT_TASKS.filter(({ key }) => tasks[key]?.enabled).map(({ key }) => TASK_APP[key]);
   const uncounted: UncountedRule = (app) => {
-    if (COUNT_TASKS.some(({ key }) => TASK_APP[key] === app && tasks[key]?.enabled)) return null;
+    if (counted.includes(app)) return null;
     const reward = app === "GOOGLE_REVIEW" ? (rewards.GOOGLE_VISIT ?? 1000) : (rewards[app as RewardKey] ?? 1000);
     return reward > 0 ? { reward, people: Math.floor(Math.max(budget, reward) / reward) } : null;
   };
@@ -694,13 +697,13 @@ function PricesContent() {
         <PlatformFeeCard saved={platformFee} />
       </div>
       <div className="lg:col-span-2">
-        <CountTasksCard saved={tasks} fees={fees} rewards={rewards} platformFee={platformFee} />
+        <CountTasksCard saved={tasks} fees={fees} platformFee={platformFee} />
       </div>
       <div className="lg:col-span-2">
         <AddedAppsCard saved={custom} budget={budget} platformFee={platformFee} />
       </div>
       <div className="lg:col-span-2">
-        <RewardsCard rewards={rewards} budget={budget} />
+        <RewardsCard rewards={rewards} budget={budget} counted={counted} />
       </div>
     </div>
   );

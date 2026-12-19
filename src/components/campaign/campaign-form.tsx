@@ -13,7 +13,7 @@ import { api, errorMessage, isApiError } from "@/lib/api";
 import { formatINR, istDayOffset, istDayToISO, toISTDateInput } from "@/lib/format";
 import type { Campaign } from "@/lib/types";
 import { ALL_PLATFORMS, detectPlatform, getCustomApps, isRewardFree, PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
-import type { CampaignTarget, CountTaskOption } from "@/lib/types";
+import type { CampaignTarget, CountTaskOption, PriceChoice } from "@/lib/types";
 import { PlatformLabel } from "./platform-label";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -136,8 +136,8 @@ export function CampaignForm({
   countTasks?: CountTaskOption[];
   /** Editing a count-based campaign: its count cannot change. */
   fixedTarget?: CampaignTarget | null;
-  /** Total for a count price, with the platform fee and wallet check. */
-  priceNote?: (pricePaise: number) => React.ReactNode;
+  /** Text for a count price, with the platform fee and wallet check. */
+  priceNote?: (choice: PriceChoice) => React.ReactNode;
   /** Extra line under the link, e.g. the price for this app. */
   linkNote?: (platform: CampaignPlatform) => React.ReactNode;
   submitLabel: string;
@@ -254,7 +254,7 @@ export function CampaignForm({
                 {chosen.task === "INSTAGRAM_LIKE" && "Each user likes the post. "}
                 {picked && (
                   <>
-                    {count} {chosen.unit}: {priceNote?.(picked.pricePaise) ?? <span className="font-semibold">{formatINR(picked.pricePaise)}</span>}
+                    {count} {chosen.unit}: {priceNote?.(picked) ?? <span className="font-semibold">{formatINR(picked.pricePaise)}</span>}
                   </>
                 )}
               </p>

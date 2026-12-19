@@ -11,7 +11,7 @@ import { PageSkeleton } from "@/components/shared/states";
 import { invalidatePaths } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api } from "@/lib/api";
-import { ALL_PLATFORMS, detectPlatform, platformFeeOn, platformLabel } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, detectPlatform, platformLabel } from "@/lib/campaign-platform";
 import { useCampaignFees } from "@/hooks/use-campaign-fees";
 import { formatINR } from "@/lib/format";
 import type { Campaign, CampaignFees } from "@/lib/types";
@@ -28,13 +28,13 @@ function priceText(fees: CampaignFees, p: string): string {
   return `${label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`;
 }
 
-/** "Price ₹100 + platform fee ₹10 = ₹110", and a warning when the wallet has less. */
-function Total({ fees, price }: { fees: CampaignFees; price: number }) {
-  const fee = platformFeeOn(price, fees.platformFee);
-  const short = price + fee > (fees.availablePaise ?? 0);
+/** "Price ₹30 (₹10 platform fee inside)", and a warning when the wallet has less. */
+function Total({ fees, price, fee = 0 }: { fees: CampaignFees; price: number; fee?: number }) {
+  const short = price > (fees.availablePaise ?? 0);
   return (
     <span className={short ? "font-medium text-destructive" : undefined}>
-      {price <= 0 ? "Free" : fee > 0 ? `Price ${formatINR(price)} + platform fee ${formatINR(fee)} = ${formatINR(price + fee)}` : `Price ${formatINR(price)}`}
+      {price <= 0 ? "Free" : `Price ${formatINR(price)}`}
+      {fee > 0 ? ` (${formatINR(fee)} platform fee inside)` : ""}
       {short ? " — not enough money in your wallet. Add money in the mobile app first." : ""}
     </span>
   );
@@ -88,9 +88,9 @@ export default function NewCampaignPage() {
               }
               // Count-based apps show their price in the "How many" box.
               if (fees.countTasks?.some((t) => t.platform === p)) return null;
-              return <Total fees={fees} price={fees.feesPaise[p] ?? 0} />;
+              return <Total fees={fees} price={fees.feesPaise[p] ?? 0} fee={fees.platformFeesPaise?.[p]} />;
             }}
-            priceNote={(price) => fees && <Total fees={fees} price={price} />}
+            priceNote={(o) => fees && <Total fees={fees} price={o.pricePaise} fee={o.platformFeePaise} />}
             onSubmit={async (payload) => {
               const platform = detectPlatform(payload.reelUrl);
               const { target } = payload;
@@ -98,7 +98,7 @@ export default function NewCampaignPage() {
                 ? fees?.countTasks?.find((t) => t.task === target.task)?.options.find((o) => o.count === target.count)?.pricePaise
                 : platform && fees?.feesPaise[platform];
               // The server refuses if this is not today's total, so nobody pays an amount they did not see.
-              const expectedTotalPaise = typeof price === "number" ? price + platformFeeOn(price, fees?.platformFee) : undefined;
+              const expectedTotalPaise = typeof price === "number" ? price : undefined;
               const { data } = await api.post<Campaign>("/campaigns", { ...payload, expectedTotalPaise }).catch(async (e) => {
                 await invalidatePaths(qc, ["/campaigns/fees"]);
                 throw e;

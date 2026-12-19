@@ -23,7 +23,7 @@ export default function DeleteAccountPage() {
           items={[
             "Withdraw your wallet money first. Money left in the wallet is lost when the account is deleted.",
             "We first finish screenshots, withdrawals and add-money requests that are waiting.",
-            "Influencers: live campaigns must be completed or cancelled first. Live campaigns are not refunded.",
+            "Influencers: live campaigns must be completed or cancelled first. See the refund rules in our Terms.",
           ]}
         />
       </Section>

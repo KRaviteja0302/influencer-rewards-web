@@ -132,7 +132,7 @@ function BankCard({ audit, loading }: { audit: MoneyAudit | undefined; loading: 
             <div className="mt-6">
               <SumLine sign="−" label="Belongs to influencers (their wallets)" value={n?.influencerBalance.totalPaise} />
               <SumLine sign="−" label="Belongs to users (their wallets)" value={n?.userBalance.totalPaise} />
-              <SumLine sign="−" label="Live campaigns can still pay users up to" value={n?.liveRewardsPaise} />
+              <SumLine sign="−" label="Still to pay: users of live campaigns, or refunds" value={n?.liveRewardsPaise} />
               <SumLine sign="=" label="Yours to keep" value={n?.yoursPaise} strong />
               {(n?.yoursPaise ?? 0) < 0 && (
                 <p className="mt-2 text-sm font-medium text-destructive">You may have to pay more than you have. Check your prices and rewards in Prices &amp; payment.</p>
@@ -191,7 +191,7 @@ function MoneyAuditReport() {
       line("Bank", "Money in", n.topupsAllTimePaise),
       line("Bank", "Money out", n.withdrawalsPaidAllTimePaise),
       line("Bank", "Bank should have", n.bankShouldHavePaise),
-      line("Bank", "Live campaigns can still pay users", n.liveRewardsPaise),
+      line("Bank", "Still to pay: users of live campaigns, or refunds", n.liveRewardsPaise),
       line("Bank", "Yours to keep", n.yoursPaise),
       line("Now", "Influencer wallets", n.influencerBalance.totalPaise),
       line("Now", "User wallets", n.userBalance.totalPaise),

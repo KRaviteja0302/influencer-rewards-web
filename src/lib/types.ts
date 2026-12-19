@@ -261,6 +261,8 @@ export interface Campaign {
   feePaise?: Paise;
   /** Owner / admin only: the platform fee inside feePaise. */
   platformFeePaise?: Paise;
+  /** Owner / admin only: given back for likes (or people) that did not come. */
+  refundedPaise?: Paise;
   /** Count-based campaigns: places for users. */
   slots?: { totalSlots: number; completedSlots: number; reservedSlots: number; availableSlots: number; batchSize: number } | null;
   stats?: CampaignStats;
@@ -288,7 +290,7 @@ export interface CampaignBatches {
   batchNo: number;
   people: BatchPerson[];
 }
-/** Admin setting, shown to influencers only. FIXED = paise per campaign, PERCENT = percent of the price. */
+/** Admin setting, taken from inside the price. FIXED = paise per link, PERCENT = percent of the price. */
 export interface PlatformFee {
   type: "FIXED" | "PERCENT";
   value: number;
@@ -446,6 +448,13 @@ export interface PaymentReceiver {
   bankDetails: string;
 }
 
+/** A price with the platform fee that is inside it. */
+export interface PriceChoice {
+  count: number;
+  pricePaise: number;
+  platformFeePaise?: number;
+}
+
 /** GET /campaigns/fees */
 export interface CountTaskOption {
   task: "INSTAGRAM_LIKE" | "YOUTUBE_SHORT" | "YOUTUBE_LONG";
@@ -453,7 +462,7 @@ export interface CountTaskOption {
   name: string;
   unit: string;
   /** Each choice with its full price, e.g. 50 likes ₹20. */
-  options: { count: number; pricePaise: number }[];
+  options: PriceChoice[];
   pricePaise: number;
   min: number;
   max: number;
@@ -465,7 +474,8 @@ export interface CampaignTarget {
 }
 
 export interface CampaignFees {
-  platformFee?: PlatformFee;
+  /** The part of each app's price that is the platform fee. */
+  platformFeesPaise?: Partial<Record<CampaignPlatform, number>>;
   feesPaise: Partial<Record<CampaignPlatform, number>>;
   /** Apps switched on by the admin for new campaigns. */
   enabled?: Partial<Record<CampaignPlatform, boolean>>;

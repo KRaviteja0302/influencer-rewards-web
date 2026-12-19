@@ -72,7 +72,7 @@ export default function TermsPage() {
             "We must verify your profile before you can post a campaign.",
             "Post only links you own or have permission to promote. The link must work and must follow the law.",
             "You add money to your wallet by UPI or bank transfer and send us the payment reference. It is added after we check that the payment arrived.",
-            "The price, the platform fee (if any) and the total are shown before you pay. The total is taken from your wallet when you send the campaign.",
+            "The price is shown before you pay and is taken from your wallet when you send the campaign. Our platform fee (if any) is inside the price and is shown to you. You pay nothing extra.",
             "A campaign with a target (for example 50 likes) runs until that many screenshots are approved or until its end date, whichever comes first.",
             "We do not promise sales, followers or reach. A like, view or comment can later be removed by the person or by the other app.",
             "Pausing a campaign stops new users from starting. Users who already have a place can finish. The end date does not change.",
@@ -84,7 +84,10 @@ export default function TermsPage() {
         <Bullets
           items={[
             "If we reject your campaign, or you cancel it before it first goes live, the full amount including the platform fee goes back to your wallet.",
-            "After a campaign has gone live there is no refund, even if you cancel or pause it or it ends before reaching its target.",
+            "Campaigns with a target (for example 50 likes): if the campaign has ended, or you cancel it after it went live, with fewer approved screenshots than the target, the part of the price meant for the missing people goes back to your wallet. This happens after all sent screenshots are checked. The platform fee is kept.",
+            "Example: you pay ₹30 for 50 likes, with ₹10 platform fee inside. 30 likes come. ₹8 goes back to your wallet for the 20 missing likes.",
+            "Campaigns without a target: there is no refund after the campaign has gone live, even if you cancel or pause it.",
+            "Refunds go to your wallet in the app, not to your bank or UPI.",
             "If you think we charged you by mistake, contact us and we will check it.",
           ]}
         />
