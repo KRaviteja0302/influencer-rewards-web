@@ -4,6 +4,7 @@ import * as React from "react";
 import { Braces, Pencil } from "lucide-react";
 import { RequirePermission } from "@/components/layout/guards";
 import { DataTable, type Column } from "@/components/shared/data-table";
+import { ContactCard } from "./contact-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -140,8 +141,11 @@ function ConfigTable() {
 export default function SettingsPage() {
   return (
     <RequirePermission permission="CONFIG_MANAGE">
-      <PageHeader title="System configuration" description="Platform-wide settings stored as JSON (e.g. withdrawal.minPaise, support.faq)." />
-      <ConfigTable />
+      <PageHeader title="System configuration" description="Business details and platform-wide settings." />
+      <div className="grid gap-6">
+        <ContactCard />
+        <ConfigTable />
+      </div>
     </RequirePermission>
   );
 }

@@ -40,7 +40,7 @@ export function UserDrawer({ userId, onOpenChange }: { userId: string | null; on
     },
   );
   const remove = useApiAction((reason: string) => api.post(`/admin/users/${userId}/delete`, { reason }), {
-    success: "User data anonymised and account deleted",
+    success: "Account and personal data deleted",
     invalidate: ["/admin/users"],
     onSuccess: () => onOpenChange(false),
   });
@@ -240,7 +240,7 @@ export function UserDrawer({ userId, onOpenChange }: { userId: string | null; on
           open={dialog === "delete"}
           onOpenChange={(o) => !o && setDialog(null)}
           title="Delete and anonymise this user?"
-          description="Personal data (name, phone, email, profile) will be irreversibly anonymised. Financial ledger entries are retained for compliance."
+          description="Name, phone, email, profile, photo and screenshots are removed forever. Money records are kept for accounts and tax. Check pending screenshots and withdrawals first."
           confirmLabel="Delete permanently"
           minLength={5}
           onSubmit={(reason) => remove.mutateAsync(reason)}

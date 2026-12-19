@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -16,10 +17,11 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-      <div className="flex items-center justify-center p-6">
+      <div className="flex flex-col items-center justify-center gap-4 p-6">
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
+        <LegalLinks />
       </div>
     </div>
   );

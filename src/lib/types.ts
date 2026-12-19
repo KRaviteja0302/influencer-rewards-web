@@ -494,6 +494,15 @@ export interface Banner extends BannerInput {
   id: string;
 }
 
+/** Public business details (GET /support/contact). */
+export interface SupportContact {
+  businessName: string;
+  address: string;
+  email: string;
+  hours: string;
+  grievanceOfficer: string;
+}
+
 export interface SystemConfigEntry {
   key: string;
   value: unknown;

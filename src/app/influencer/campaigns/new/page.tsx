@@ -8,7 +8,7 @@ import { CampaignForm } from "@/components/campaign/campaign-form";
 import { VerificationBanner } from "@/components/campaign/verification-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/states";
-import { invalidatePaths, useApiQuery } from "@/hooks/use-api";
+import { invalidatePaths } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api } from "@/lib/api";
 import { ALL_PLATFORMS, detectPlatform, platformFeeOn, platformLabel } from "@/lib/campaign-platform";
