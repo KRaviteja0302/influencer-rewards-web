@@ -44,8 +44,21 @@ function KeepText({ price, people, reward, platformFee }: { price: number; peopl
   );
 }
 
-/** Reward and most people for links without a count; null = nobody is paid, or a count task sets the number. */
-type UncountedRule = (app: string) => { reward: number; people: number } | null;
+/** A link without a count pays only as many users as its price allows after the platform fee. */
+function LinkText({ price, reward, platformFee, google }: { price: number; reward: number; platformFee: PlatformFee; google?: boolean }) {
+  const people = Math.floor((price - platformFeeOn(price, platformFee)) / reward);
+  if (people >= 1) return <KeepText price={price} people={people} reward={reward} platformFee={platformFee} />;
+  return (
+    <span className="font-medium text-destructive">
+      {google
+        ? "The price is too low for the paid visit photo, so only the unpaid review is posted."
+        : `Nobody can be paid ${formatINR(reward)} from this price, so influencers cannot post this. Set a higher price or a smaller reward.`}
+    </span>
+  );
+}
+
+/** Reward per user for links without a count; null = nobody is paid, or a count task shares the price. */
+type UncountedRule = (app: string) => number | null;
 
 /** One row per app: on/off switch and price per link. */
 function PricesCard({
@@ -90,12 +103,12 @@ function PricesCard({
           <CardTitle>Apps and price per link</CardTitle>
           <CardDescription>
             Turn an app on or off for new campaigns. Off: influencers cannot post new links for it (running campaigns keep going). The price is taken
-            from the influencer&apos;s wallet. ₹0 = free. &quot;Tasks with a count&quot; below uses this same price.
+            from the influencer&apos;s wallet. Users are paid only from this price, so you never lose. &quot;Tasks with a count&quot; below uses this same price.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
           {PLATFORMS.map((p) => {
-            const rule = uncounted(p);
+            const reward = uncounted(p);
             const price = rupeesToPaise(values[p]);
             return (
             <div key={p} className="grid grid-cols-[1fr_auto] items-start gap-3 rounded-lg border p-3 sm:grid-cols-[10rem_6rem_1fr] sm:items-center">
@@ -111,9 +124,9 @@ function PricesCard({
                   <RupeeInput id={`fee-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
                 </Field>
               </div>
-              {on[p] && rule && price !== null && (
+              {on[p] && reward !== null && price !== null && (
                 <p className="col-span-full text-sm text-muted-foreground">
-                  <KeepText price={price} people={rule.people} reward={rule.reward} platformFee={platformFee} />
+                  <LinkText price={price} reward={reward} platformFee={platformFee} google={p === "GOOGLE_REVIEW"} />
                 </p>
               )}
             </div>
@@ -301,20 +314,12 @@ function CountTasksCard({
 }
 
 /** `counted`: apps whose links all have a count. Their users share the price, so they have no reward setting. */
-function RewardsCard({ rewards, budget, counted }: { rewards: Partial<Record<RewardKey, number>>; budget: number; counted: string[] }) {
+function RewardsCard({ rewards, counted }: { rewards: Partial<Record<RewardKey, number>>; counted: string[] }) {
   const [values, setValues] = React.useState(
     () => Object.fromEntries(REWARD_PLATFORMS.map((p) => [p, paiseToRupeesInput(rewards[p] ?? 1000)])) as Record<RewardKey, string>,
   );
   const [errors, setErrors] = React.useState<Partial<Record<RewardKey, string>>>({});
-  const [most, setMost] = React.useState(() => paiseToRupeesInput(budget));
-  const [mostError, setMostError] = React.useState<string>();
-  const save = useApiAction(
-    async (v: { rewards: Record<string, number>; budget: number }) => {
-      await api.put("/admin/config/campaign.rewardsPaise", { value: v.rewards });
-      await api.put("/admin/config/campaign.defaultBudgetPaise", { value: v.budget });
-    },
-    { success: "Rewards saved", invalidate },
-  );
+  const save = useApiAction((value: Record<string, number>) => api.put("/admin/config/campaign.rewardsPaise", { value }), { success: "Rewards saved", invalidate });
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -326,11 +331,8 @@ function RewardsCard({ rewards, budget, counted }: { rewards: Partial<Record<Rew
       if (paise === null || paise < min || paise > 100_000) errs[p] = min === 0 ? "Enter ₹0 to ₹1,000" : "Enter ₹1 to ₹1,000";
       else out[p] = paise;
     }
-    const budgetPaise = rupeesToPaise(most);
-    const budgetOk = budgetPaise !== null && budgetPaise >= 100 && budgetPaise <= 10_000_000;
-    setMostError(budgetOk ? undefined : "Enter ₹1 to ₹1,00,000");
     setErrors(errs);
-    if (Object.keys(errs).length === 0 && budgetOk) save.mutate({ rewards: out, budget: budgetPaise });
+    if (Object.keys(errs).length === 0) save.mutate(out);
   };
 
   return (
@@ -346,15 +348,6 @@ function RewardsCard({ rewards, budget, counted }: { rewards: Partial<Record<Rew
               <RupeeInput id={`reward-${p}`} value={values[p]} onChange={(e) => setValues((v) => ({ ...v, [p]: e.target.value }))} aria-invalid={!!errors[p]} />
             </Field>
           ))}
-          <Field
-            label="Most money for users from one link"
-            htmlFor="reward-most"
-            error={mostError}
-            hint="For links without a count. When users have got this much, the campaign stops."
-            className="sm:col-span-2 lg:col-span-5 lg:max-w-sm"
-          >
-            <RupeeInput id="reward-most" value={most} onChange={(e) => setMost(e.target.value)} aria-invalid={!!mostError} />
-          </Field>
           <div className="sm:col-span-2 lg:col-span-5">
             <Button type="submit" loading={save.isPending}>
               Save rewards
@@ -453,7 +446,7 @@ function keyFor(name: string, taken: Set<string>): string {
 }
 
 /** Apps the admin adds: name, website, on/off, price per link, reward per user. They show in the app by themselves. */
-function AddedAppsCard({ saved, budget, platformFee }: { saved: SavedApp[]; budget: number; platformFee: PlatformFee }) {
+function AddedAppsCard({ saved, platformFee }: { saved: SavedApp[]; platformFee: PlatformFee }) {
   const [rows, setRows] = React.useState<AppRow[]>(() => saved.map(toRow));
   const [errors, setErrors] = React.useState<Record<number, AppErrors>>({});
   const [removing, setRemoving] = React.useState<number | null>(null);
@@ -580,7 +573,7 @@ function AddedAppsCard({ saved, budget, platformFee }: { saved: SavedApp[]; budg
               </div>
               {price !== null && reward !== null && reward > 0 && (
                 <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-5">
-                  <KeepText price={price} people={Math.floor(Math.max(budget, reward) / reward)} reward={reward} platformFee={platformFee} />
+                  <LinkText price={price} reward={reward} platformFee={platformFee} />
                 </p>
               )}
             </div>
@@ -680,13 +673,12 @@ function PricesContent() {
   const custom = (get("campaign.customPlatforms") ?? []) as SavedApp[];
   const rewards = (get("campaign.rewardsPaise") ?? {}) as Partial<Record<RewardKey, number>>;
   const tasks = (get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, Record<string, unknown>>>;
-  const budget = Number(get("campaign.defaultBudgetPaise") ?? 100_000);
   const platformFee: PlatformFee = { type: "FIXED", value: 0, ...((get("campaign.platformFee") ?? {}) as Partial<PlatformFee>) };
   const counted: string[] = COUNT_TASKS.filter(({ key }) => tasks[key]?.enabled).map(({ key }) => TASK_APP[key]);
   const uncounted: UncountedRule = (app) => {
     if (counted.includes(app)) return null;
     const reward = app === "GOOGLE_REVIEW" ? (rewards.GOOGLE_VISIT ?? 1000) : (rewards[app as RewardKey] ?? 1000);
-    return reward > 0 ? { reward, people: Math.floor(Math.max(budget, reward) / reward) } : null;
+    return reward > 0 ? reward : null;
   };
   const receiver = { upiId: "", payeeName: "", bankDetails: "", ...((get("payment.receiver") ?? {}) as Partial<PaymentReceiver>) };
   return (
@@ -700,10 +692,10 @@ function PricesContent() {
         <CountTasksCard saved={tasks} fees={fees} platformFee={platformFee} />
       </div>
       <div className="lg:col-span-2">
-        <AddedAppsCard saved={custom} budget={budget} platformFee={platformFee} />
+        <AddedAppsCard saved={custom} platformFee={platformFee} />
       </div>
       <div className="lg:col-span-2">
-        <RewardsCard rewards={rewards} budget={budget} counted={counted} />
+        <RewardsCard rewards={rewards} counted={counted} />
       </div>
     </div>
   );
