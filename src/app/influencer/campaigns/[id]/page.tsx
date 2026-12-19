@@ -269,7 +269,7 @@ function CampaignDetail({ id }: { id: string }) {
         open={confirm === "pause"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Pause this campaign?"
-        description="Users can't start new activities while it's paused. Pending submissions are still reviewed."
+        description="New users cannot start until you press Resume. Users who already started can finish. The end date does not change."
         confirmLabel="Pause"
         onConfirm={() => action.mutateAsync("pause")}
       />
