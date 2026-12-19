@@ -110,7 +110,7 @@ export default function InfluencerDashboardPage() {
                   <EmptyState
                     icon={Megaphone}
                     title="No campaigns yet"
-                    description={verified ? "Create your first campaign to start tracking clicks and rewarding engagement." : "You can create campaigns once your account is verified."}
+                    description={verified ? "Create your first campaign to start tracking clicks and rewarding engagement." : "Your account is blocked, so you cannot create campaigns."}
                     action={
                       verified && (
                         <Button asChild size="sm">

@@ -77,7 +77,7 @@ export default function TermsPage() {
       <Section title="5. Campaigns (influencers)">
         <Bullets
           items={[
-            "We must verify your profile before you can post a campaign.",
+            "You can post campaigns as soon as you register. We can block an influencer who breaks these terms.",
             "Post only links you own or have permission to promote. The link must work and must follow the law.",
             "You add money to your wallet by UPI or bank transfer and send us the payment reference. It is added after we check that the payment arrived.",
             "The price is shown before you pay and is taken from your wallet when you send the campaign. Our platform fee (if any) is inside the price and is shown to you. You pay nothing extra.",

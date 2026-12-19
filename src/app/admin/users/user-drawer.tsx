@@ -141,8 +141,8 @@ export function UserDrawer({ userId, onOpenChange }: { userId: string | null; on
                 <h3 className="mb-1 text-sm font-semibold">Influencer</h3>
                 <dl className="divide-y">
                   <Row label="Display name">{u.influencer.displayName}</Row>
-                  <Row label="Verification">
-                    <StatusBadge status={u.influencer.verificationStatus} />
+                  <Row label="Influencer account">
+                    <StatusBadge status={u.influencer.verificationStatus} label={u.influencer.verificationStatus === "REJECTED" ? "Blocked" : "Active"} />
                   </Row>
                   <Row label="Category">{u.influencer.category}</Row>
                 </dl>

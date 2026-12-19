@@ -71,10 +71,8 @@ export default function AdminDashboardPage() {
             <StatCard
               label="Influencers"
               value={formatNumber(d?.influencers)}
-              hint={`${formatNumber(d?.pendingInfluencers)} awaiting verification`}
               icon={BadgeCheck}
               loading={loading}
-              tone={d?.pendingInfluencers ? "warning" : "default"}
               href={hasPermission("INFLUENCERS_MANAGE") ? "/admin/influencers" : undefined}
             />
             <StatCard

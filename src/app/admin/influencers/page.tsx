@@ -41,10 +41,10 @@ function InstagramLinks({ inf }: { inf: AdminInfluencer }) {
 }
 
 function InfluencersTable({ initialQ }: { initialQ: string }) {
-  const list = useListState<{ verificationStatus: VerificationStatus | "" }>({ verificationStatus: initialQ ? "" : "PENDING" }, { q: initialQ });
+  const list = useListState<{ verificationStatus: VerificationStatus | "" }>({ verificationStatus: "" }, { q: initialQ });
   const { data, isLoading, isFetching, error, refetch } = useApiQuery<AdminInfluencer[]>("/admin/influencers", list.query);
-  const [approving, setApproving] = React.useState<AdminInfluencer | null>(null);
-  const [rejecting, setRejecting] = React.useState<AdminInfluencer | null>(null);
+  const [allowing, setAllowing] = React.useState<AdminInfluencer | null>(null);
+  const [blocking, setBlocking] = React.useState<AdminInfluencer | null>(null);
 
   const verify = useApiAction(
     (v: { id: string; decision: "VERIFIED" | "REJECTED"; reason?: string }) =>
@@ -70,10 +70,10 @@ function InfluencersTable({ initialQ }: { initialQ: string }) {
     { key: "category", header: "Category", cell: (i) => i.category || <span className="text-muted-foreground">—</span> },
     {
       key: "status",
-      header: "Verification",
+      header: "Status",
       cell: (i) => (
         <div className="space-y-1">
-          <StatusBadge status={i.verificationStatus} />
+          <StatusBadge status={i.verificationStatus} label={i.verificationStatus === "REJECTED" ? "Blocked" : "Active"} />
           {i.verificationStatus === "REJECTED" && i.rejectionReason && (
             <p className="max-w-56 truncate text-xs text-muted-foreground" title={i.rejectionReason}>
               {i.rejectionReason}
@@ -83,20 +83,19 @@ function InfluencersTable({ initialQ }: { initialQ: string }) {
       ),
     },
     { key: "campaigns", header: "Campaigns", className: "tabular-nums", cell: (i) => i.campaignsCount ?? "—" },
-    { key: "created", header: "Submitted", cell: (i) => formatDate(i.createdAt) },
+    { key: "created", header: "Joined", cell: (i) => formatDate(i.createdAt) },
     {
       key: "actions",
       header: <span className="sr-only">Actions</span>,
       cell: (i) => (
         <div className="flex justify-end gap-2">
-          {i.verificationStatus !== "VERIFIED" && (
-            <Button size="sm" variant="success" onClick={() => setApproving(i)}>
-              <CircleCheck /> Approve
+          {i.verificationStatus === "REJECTED" ? (
+            <Button size="sm" variant="success" onClick={() => setAllowing(i)}>
+              <CircleCheck /> Allow again
             </Button>
-          )}
-          {i.verificationStatus !== "REJECTED" && (
-            <Button size="sm" variant="outline" onClick={() => setRejecting(i)}>
-              <CircleX /> {i.verificationStatus === "VERIFIED" ? "Revoke" : "Reject"}
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => setBlocking(i)}>
+              <CircleX /> Block
             </Button>
           )}
         </div>
@@ -118,16 +117,15 @@ function InfluencersTable({ initialQ }: { initialQ: string }) {
         meta={data?.meta}
         onPageChange={list.setPage}
         onLimitChange={list.setLimit}
-        emptyTitle={tab === "PENDING" ? "Verification queue is empty" : "No influencers found"}
-        emptyDescription={tab === "PENDING" ? "New influencer applications will appear here." : "Try a different search or tab."}
+        emptyTitle="No influencers found"
+        emptyDescription="Try a different search or tab."
         toolbar={
           <FilterBar>
             <Tabs value={tab} onValueChange={(v) => list.setFilter("verificationStatus", v === "ALL" ? "" : (v as VerificationStatus))}>
               <TabsList>
-                <TabsTrigger value="PENDING">Queue</TabsTrigger>
-                <TabsTrigger value="VERIFIED">Verified</TabsTrigger>
-                <TabsTrigger value="REJECTED">Rejected</TabsTrigger>
                 <TabsTrigger value="ALL">All</TabsTrigger>
+                <TabsTrigger value="VERIFIED">Active</TabsTrigger>
+                <TabsTrigger value="REJECTED">Blocked</TabsTrigger>
               </TabsList>
             </Tabs>
             <SearchInput value={list.q} onChange={list.setQ} placeholder="Search name or handle" className="sm:ml-auto" />
@@ -135,27 +133,25 @@ function InfluencersTable({ initialQ }: { initialQ: string }) {
         }
       />
       <ConfirmDialog
-        open={!!approving}
-        onOpenChange={(o) => !o && setApproving(null)}
-        title={`Verify ${approving?.displayName ?? "influencer"}?`}
-        description="Check that the Instagram account exists and belongs to this person. Verified influencers can create campaigns."
-        confirmLabel="Approve & verify"
+        open={!!allowing}
+        onOpenChange={(o) => !o && setAllowing(null)}
+        title={`Allow ${allowing?.displayName ?? "influencer"} again?`}
+        description="They can create campaigns again."
+        confirmLabel="Allow again"
         onConfirm={async () => {
-          if (!approving) return;
-          await verify.mutateAsync({ id: approving.id, decision: "VERIFIED" });
+          if (!allowing) return;
+          await verify.mutateAsync({ id: allowing.id, decision: "VERIFIED" });
         }}
-      >
-        {approving && <InstagramLinks inf={approving} />}
-      </ConfirmDialog>
+      />
       <ReasonDialog
-        open={!!rejecting}
-        onOpenChange={(o) => !o && setRejecting(null)}
-        title={`Reject ${rejecting?.displayName ?? "influencer"}?`}
-        description="The influencer will see this reason and can resubmit their Instagram account."
-        confirmLabel="Reject"
+        open={!!blocking}
+        onOpenChange={(o) => !o && setBlocking(null)}
+        title={`Block ${blocking?.displayName ?? "influencer"}?`}
+        description="They cannot create new campaigns and will see this reason. Campaigns that are already running do not stop: pause or cancel them in Campaigns."
+        confirmLabel="Block"
         onSubmit={async (reason) => {
-          if (!rejecting) return;
-          await verify.mutateAsync({ id: rejecting.id, decision: "REJECTED", reason });
+          if (!blocking) return;
+          await verify.mutateAsync({ id: blocking.id, decision: "REJECTED", reason });
         }}
       />
     </>
@@ -167,7 +163,7 @@ export default function InfluencersPage() {
   const q = params.get("q") ?? "";
   return (
     <RequirePermission permission="INFLUENCERS_MANAGE">
-      <PageHeader title="Influencers" description="Review Instagram profiles and verify creators before they can run campaigns." />
+      <PageHeader title="Influencers" description="Influencers can start at once. Block anyone who breaks the rules." />
       <InfluencersTable key={q} initialQ={q} />
     </RequirePermission>
   );

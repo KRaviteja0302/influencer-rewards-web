@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,10 +10,8 @@ import { Camera, ExternalLink, KeyRound, LoaderCircle, Upload } from "lucide-rea
 import { toast } from "sonner";
 import { VerificationBanner } from "@/components/campaign/verification-banner";
 import { ChangePasswordDialog } from "@/components/layout/change-password-dialog";
-import { ConfirmDialog } from "@/components/shared/dialogs";
 import { PageHeader } from "@/components/shared/page-header";
 import { ErrorState, PageSkeleton } from "@/components/shared/states";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -20,7 +19,7 @@ import { Avatar } from "@/components/ui/misc";
 import { invalidatePaths } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api, errorMessage } from "@/lib/api";
-import { formatCompact, formatDate } from "@/lib/format";
+import { formatCompact } from "@/lib/format";
 import type { Influencer, User } from "@/lib/types";
 import { INSTAGRAM_HANDLE_REGEX, INSTAGRAM_PROFILE_REGEX, displayName } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
@@ -183,7 +182,7 @@ function CreatorCard({ influencer }: { influencer: Influencer }) {
   );
 }
 
-/* ───────────── Instagram (register or resubmit) ───────────── */
+/* ───────────── Instagram (optional) ───────────── */
 
 const socialSchema = z
   .object({
@@ -220,8 +219,17 @@ function InstagramCard({ influencer }: { influencer: Influencer }) {
       followersCount: primary?.followersCount != null ? String(primary.followersCount) : "",
     },
   });
-  const { errors, isDirty } = form.formState;
-  const [pending, setPending] = React.useState<SocialValues | null>(null);
+  const { errors, isDirty, isSubmitting } = form.formState;
+  const submit = form.handleSubmit(async (v) => {
+    try {
+      await api.put<Influencer>("/influencers/me/social", socialPayload(v));
+      await invalidatePaths(qc, ["/influencers/me"]);
+      form.reset(v);
+      toast.success("Saved");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  });
 
   return (
     <Card id="instagram">
@@ -229,7 +237,7 @@ function InstagramCard({ influencer }: { influencer: Influencer }) {
         <CardTitle className="flex items-center gap-2">
           <Camera className="size-4" /> Instagram account
         </CardTitle>
-        <CardDescription>Changing your account re-submits it for verification.</CardDescription>
+        <CardDescription>Optional. Shown to users on your campaigns.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {primary && (
@@ -238,11 +246,9 @@ function InstagramCard({ influencer }: { influencer: Influencer }) {
               @{primary.handle.replace(/^@/, "")} <ExternalLink className="size-3" />
             </a>
             {primary.followersCount != null && <span className="text-muted-foreground">{formatCompact(primary.followersCount)} followers</span>}
-            <StatusBadge status={influencer.verificationStatus} />
-            {influencer.verifiedAt && <span className="text-xs text-muted-foreground">verified {formatDate(influencer.verifiedAt)}</span>}
           </div>
         )}
-        <form onSubmit={form.handleSubmit((v) => setPending(v))} className="grid gap-4 sm:grid-cols-3" noValidate>
+        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-3" noValidate>
           <Field label="Handle" htmlFor="ig-handle" error={errors.instagramHandle?.message}>
             <Input id="ig-handle" placeholder="@yourhandle" aria-invalid={!!errors.instagramHandle} {...form.register("instagramHandle")} />
           </Field>
@@ -253,56 +259,31 @@ function InstagramCard({ influencer }: { influencer: Influencer }) {
             <Input id="ig-followers" inputMode="numeric" {...form.register("followersCount")} />
           </Field>
           <div className="flex items-end justify-end sm:col-span-2">
-            <Button type="submit" disabled={!isDirty && influencer.verificationStatus !== "REJECTED"}>
-              Save &amp; resubmit for verification
+            <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
+              Save
             </Button>
           </div>
         </form>
       </CardContent>
-      <ConfirmDialog
-        open={!!pending}
-        onOpenChange={(o) => !o && setPending(null)}
-        title="Resubmit for verification?"
-        description="Your verification status will change to Pending until an admin reviews the new account. Existing campaigns are not affected."
-        confirmLabel="Resubmit"
-        onConfirm={async () => {
-          if (!pending) return;
-          try {
-            await api.put<Influencer>("/influencers/me/social", socialPayload(pending));
-            await invalidatePaths(qc, ["/influencers/me"]);
-            form.reset(pending);
-            toast.success("Submitted for verification");
-          } catch (e) {
-            toast.error(errorMessage(e));
-            throw e;
-          }
-        }}
-      />
     </Card>
   );
 }
 
-const registerSchema = creatorSchema.and(socialSchema);
-type RegisterValues = z.infer<typeof registerSchema>;
+const registerSchema = z.object({ displayName: z.string().trim().min(2, "Enter at least 2 characters").max(120, "Max 120 characters") });
 
+/** Only a name is needed; the rest can be added later. */
 function RegisterCard() {
   const qc = useQueryClient();
+  const router = useRouter();
   const { refreshUser } = useAuth();
-  const form = useForm<RegisterValues>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { displayName: "", bio: "", category: "", instagramHandle: "", instagramProfileUrl: "", followersCount: "" },
-  });
+  const form = useForm<z.infer<typeof registerSchema>>({ resolver: zodResolver(registerSchema), defaultValues: { displayName: "" } });
   const { errors, isSubmitting } = form.formState;
   const submit = form.handleSubmit(async (v) => {
     try {
-      await api.post<Influencer>("/influencers/register", {
-        displayName: v.displayName,
-        bio: v.bio || undefined,
-        category: v.category || undefined,
-        ...socialPayload(v),
-      });
+      await api.post<Influencer>("/influencers/register", v);
       await Promise.all([invalidatePaths(qc, ["/influencers/me"]), refreshUser()]);
-      toast.success("Profile submitted for verification");
+      toast.success("You can create campaigns now");
+      router.push("/influencer");
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -310,32 +291,17 @@ function RegisterCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Set up your creator profile</CardTitle>
-        <CardDescription>We verify that the Instagram account belongs to you before you can launch campaigns.</CardDescription>
+        <CardTitle>Become an influencer</CardTitle>
+        <CardDescription>Add your name and start at once.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+        <form onSubmit={submit} className="grid gap-4" noValidate>
           <Field label="Display name" htmlFor="r-name" error={errors.displayName?.message}>
             <Input id="r-name" aria-invalid={!!errors.displayName} {...form.register("displayName")} />
           </Field>
-          <Field label="Category (optional)" htmlFor="r-cat" error={errors.category?.message}>
-            <Input id="r-cat" {...form.register("category")} />
-          </Field>
-          <Field label="Bio (optional)" htmlFor="r-bio" error={errors.bio?.message} className="sm:col-span-2">
-            <Textarea id="r-bio" rows={3} {...form.register("bio")} />
-          </Field>
-          <Field label="Instagram handle" htmlFor="r-handle" error={errors.instagramHandle?.message}>
-            <Input id="r-handle" placeholder="@yourhandle" aria-invalid={!!errors.instagramHandle} {...form.register("instagramHandle")} />
-          </Field>
-          <Field label="Followers (approx., optional)" htmlFor="r-followers" error={errors.followersCount?.message}>
-            <Input id="r-followers" inputMode="numeric" {...form.register("followersCount")} />
-          </Field>
-          <Field label="Instagram profile URL" htmlFor="r-url" error={errors.instagramProfileUrl?.message} className="sm:col-span-2">
-            <Input id="r-url" type="url" placeholder="https://www.instagram.com/yourhandle/" aria-invalid={!!errors.instagramProfileUrl} {...form.register("instagramProfileUrl")} />
-          </Field>
-          <div className="flex justify-end sm:col-span-2">
+          <div className="flex justify-end">
             <Button type="submit" loading={isSubmitting}>
-              Submit for verification
+              Submit
             </Button>
           </div>
         </form>
@@ -353,19 +319,19 @@ export default function InfluencerProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Profile" description="Manage your account, creator profile and Instagram verification." />
+      <PageHeader title="Profile" description="Manage your account and creator profile." />
       {profile.error ? (
         <Card>
           <ErrorState error={profile.error} onRetry={() => profile.refetch()} />
         </Card>
       ) : (
-        <VerificationBanner influencer={profile.data} showVerified />
+        <VerificationBanner influencer={profile.data} />
       )}
       <AccountCard user={user} />
       {profile.data ? (
         <>
           <CreatorCard key={`c-${profile.data.id}`} influencer={profile.data} />
-          <InstagramCard key={`i-${profile.data.id}-${profile.data.verificationStatus}`} influencer={profile.data} />
+          <InstagramCard key={`i-${profile.data.id}`} influencer={profile.data} />
         </>
       ) : (
         !profile.error && <RegisterCard />
