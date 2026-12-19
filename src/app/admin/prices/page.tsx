@@ -6,16 +6,16 @@ import { PageHeader } from "@/components/shared/page-header";
 import { ErrorState, PageSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input, RupeeInput, Textarea } from "@/components/ui/input";
+import { Field, Input, NativeSelect, RupeeInput, Textarea } from "@/components/ui/input";
 import { useApiAction, useApiQuery } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { ALL_PLATFORMS, PLATFORM_LABELS, type BuiltinPlatform } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, PLATFORM_LABELS, platformFeeOn, type BuiltinPlatform } from "@/lib/campaign-platform";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { Plus, Trash2 } from "lucide-react";
 import { PlatformLabel } from "@/components/campaign/platform-label";
 import { Switch } from "@/components/ui/misc";
 import { formatINR, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
-import type { PaymentReceiver, SystemConfigEntry } from "@/lib/types";
+import type { PaymentReceiver, PlatformFee, SystemConfigEntry } from "@/lib/types";
 
 const PLATFORMS = ALL_PLATFORMS;
 const UPI_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$/;
@@ -545,6 +545,70 @@ function AddedAppsCard({ saved }: { saved: SavedApp[] }) {
   );
 }
 
+/** Added on top of the campaign price. Influencers see it; users never do. */
+function PlatformFeeCard({ saved }: { saved: PlatformFee }) {
+  const [type, setType] = React.useState<PlatformFee["type"]>(saved.type);
+  const [value, setValue] = React.useState(saved.type === "PERCENT" ? String(saved.value) : paiseToRupeesInput(saved.value));
+  const [error, setError] = React.useState<string>();
+  const save = useApiAction((v: PlatformFee) => api.put("/admin/config/campaign.platformFee", { value: v }), { success: "Platform fee saved", invalidate });
+
+  const percent = /^\d+$/.test(value.trim()) && Number(value) <= 100 ? Number(value) : null;
+  const rupees = rupeesToPaise(value);
+  const parsed = type === "PERCENT" ? percent : rupees !== null && rupees >= 0 && rupees <= 10_000_000 ? rupees : null;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(parsed === null ? (type === "PERCENT" ? "Enter 0 to 100, without a decimal" : "Enter ₹0 to ₹1,00,000") : undefined);
+    if (parsed !== null) save.mutate({ type, value: parsed });
+  };
+  const example = parsed === null ? null : platformFeeOn(10_000, { type, value: parsed });
+
+  return (
+    <Card>
+      <form onSubmit={submit} noValidate>
+        <CardHeader>
+          <CardTitle>Platform fee</CardTitle>
+          <CardDescription>Added to the price of every new campaign. Only the influencer sees it, users never do. 0 = no fee.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+            <Field label="Fee type" htmlFor="pf-type">
+              <NativeSelect
+                id="pf-type"
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value as PlatformFee["type"]);
+                  setValue("0");
+                  setError(undefined);
+                }}
+              >
+                <option value="FIXED">Fixed ₹ per campaign</option>
+                <option value="PERCENT">Percent of the price</option>
+              </NativeSelect>
+            </Field>
+            <Field label={type === "PERCENT" ? "Percent (%)" : "Amount"} htmlFor="pf-value" error={error}>
+              {type === "PERCENT" ? (
+                <Input id="pf-value" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={!!error} />
+              ) : (
+                <RupeeInput id="pf-value" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={!!error} />
+              )}
+            </Field>
+          </div>
+          {example !== null && (
+            <p className="text-sm text-muted-foreground">
+              Example: price {formatINR(10_000)} + platform fee {formatINR(example)} → influencer pays <span className="font-medium text-foreground">{formatINR(10_000 + example)}</span>.
+            </p>
+          )}
+          <div>
+            <Button type="submit" loading={save.isPending}>
+              Save platform fee
+            </Button>
+          </div>
+        </CardContent>
+      </form>
+    </Card>
+  );
+}
+
 function PricesContent() {
   const { data, isLoading, error, refetch } = useApiQuery<SystemConfigEntry[]>("/admin/config");
   if (isLoading) return <PageSkeleton />;
@@ -558,6 +622,9 @@ function PricesContent() {
     <div className="grid gap-6 lg:grid-cols-2">
       <PricesCard fees={fees} enabled={enabled} />
       <ReceiverCard receiver={receiver} />
+      <div className="lg:col-span-2">
+        <PlatformFeeCard saved={{ type: "FIXED", value: 0, ...((get("campaign.platformFee") ?? {}) as Partial<PlatformFee>) }} />
+      </div>
       <div className="lg:col-span-2">
         <CountTasksCard
           saved={(get("campaign.countTasks") ?? {}) as Partial<Record<CountTaskKey, Record<string, unknown>>>}

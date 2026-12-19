@@ -11,7 +11,7 @@ import { PageSkeleton } from "@/components/shared/states";
 import { invalidatePaths, useApiQuery } from "@/hooks/use-api";
 import { useInfluencerProfile } from "@/hooks/use-influencer";
 import { api } from "@/lib/api";
-import { ALL_PLATFORMS, platformLabel } from "@/lib/campaign-platform";
+import { ALL_PLATFORMS, detectPlatform, platformFeeOn, platformLabel } from "@/lib/campaign-platform";
 import { useCampaignFees } from "@/hooks/use-campaign-fees";
 import { formatINR } from "@/lib/format";
 import type { Campaign, CampaignFees } from "@/lib/types";
@@ -26,6 +26,18 @@ function priceText(fees: CampaignFees, p: string): string {
   }
   if (tasks.length > 1) return `${label} from ${formatINR(Math.min(...tasks.map((t) => t.options[0]!.pricePaise)), { whole: true })}`;
   return `${label} ${formatINR(fees.feesPaise[p] ?? 0, { whole: true })}`;
+}
+
+/** "Price ₹100 + platform fee ₹10 = ₹110", and a warning when the wallet has less. */
+function Total({ fees, price }: { fees: CampaignFees; price: number }) {
+  const fee = platformFeeOn(price, fees.platformFee);
+  const short = price + fee > (fees.availablePaise ?? 0);
+  return (
+    <span className={short ? "font-medium text-destructive" : undefined}>
+      {price <= 0 ? "Free" : fee > 0 ? `Price ${formatINR(price)} + platform fee ${formatINR(fee)} = ${formatINR(price + fee)}` : `Price ${formatINR(price)}`}
+      {short ? " — not enough money in your wallet. Add money in the mobile app first." : ""}
+    </span>
+  );
 }
 
 /** Price per link and wallet money: the price is taken from the wallet when the campaign is sent. */
@@ -76,17 +88,21 @@ export default function NewCampaignPage() {
               }
               // Count-based apps show their price in the "How many" box.
               if (fees.countTasks?.some((t) => t.platform === p)) return null;
-              const price = fees.feesPaise[p] ?? 0;
-              const short = price > (fees.availablePaise ?? 0);
-              return (
-                <span className={short ? "font-medium text-destructive" : "text-muted-foreground"}>
-                  {price > 0 ? `Price ${formatINR(price)}` : "Free"}
-                  {short ? " — not enough money in your wallet. Add money in the mobile app first." : ""}
-                </span>
-              );
+              return <Total fees={fees} price={fees.feesPaise[p] ?? 0} />;
             }}
+            priceNote={(price) => fees && <Total fees={fees} price={price} />}
             onSubmit={async (payload) => {
-              const { data } = await api.post<Campaign>("/campaigns", payload);
+              const platform = detectPlatform(payload.reelUrl);
+              const { target } = payload;
+              const price = target
+                ? fees?.countTasks?.find((t) => t.task === target.task)?.options.find((o) => o.count === target.count)?.pricePaise
+                : platform && fees?.feesPaise[platform];
+              // The server refuses if this is not today's total, so nobody pays an amount they did not see.
+              const expectedTotalPaise = typeof price === "number" ? price + platformFeeOn(price, fees?.platformFee) : undefined;
+              const { data } = await api.post<Campaign>("/campaigns", { ...payload, expectedTotalPaise }).catch(async (e) => {
+                await invalidatePaths(qc, ["/campaigns/fees"]);
+                throw e;
+              });
               await invalidatePaths(qc, ["/campaigns/mine", "/influencers/me/dashboard", "/campaigns/fees", "/wallet"]);
               toast.success(data.feePaise ? `Sent. ${formatINR(data.feePaise)} taken from your wallet.` : "Campaign sent");
               router.push(`/influencer/campaigns/${data.id}`);

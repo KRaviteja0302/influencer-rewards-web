@@ -209,12 +209,15 @@ export function CampaignForm({
   linkNote,
   countTasks = [],
   fixedTarget,
+  priceNote,
 }: {
   initial?: CampaignFormValues;
   /** Count-based tasks switched on by the admin (new campaigns). */
   countTasks?: CountTaskOption[];
   /** Editing a count-based campaign: its count cannot change. */
   fixedTarget?: CampaignTarget | null;
+  /** Total for a count price, with the platform fee and wallet check. */
+  priceNote?: (pricePaise: number) => React.ReactNode;
   /** Extra line under the link, e.g. the price for this app. */
   linkNote?: (platform: CampaignPlatform) => React.ReactNode;
   submitLabel: string;
@@ -349,7 +352,7 @@ export function CampaignForm({
                 {chosen.task === "INSTAGRAM_LIKE" && "Each user likes the post. "}
                 {picked && (
                   <>
-                    {count} {chosen.unit}: <span className="font-semibold">{formatINR(picked.pricePaise)}</span>
+                    {count} {chosen.unit}: {priceNote?.(picked.pricePaise) ?? <span className="font-semibold">{formatINR(picked.pricePaise)}</span>}
                   </>
                 )}
               </p>

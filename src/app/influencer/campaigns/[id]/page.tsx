@@ -12,6 +12,7 @@ import {
   CampaignStatsGrid,
   RejectionNotice,
 } from "@/components/campaign/campaign-parts";
+import { BatchesCard } from "@/components/campaign/batches-card";
 import { LinksTable, shareLink } from "@/components/campaign/links-table";
 import { SubmissionsTable } from "@/components/campaign/submissions-table";
 import { ClicksChart, DevicesChart } from "@/components/shared/charts";
@@ -177,12 +178,16 @@ function CampaignDetail({ id }: { id: string }) {
         <p className="text-sm text-muted-foreground">The price went back to your wallet. Sending it again takes the price again.</p>
       )}
       {!!c.feePaise && toPaise(c.feePaise) > 0 && (
-        <p className="text-sm text-muted-foreground">{formatINR(c.feePaise)} was taken from your wallet for this campaign.</p>
+        <p className="text-sm text-muted-foreground">
+          {formatINR(c.feePaise)} was taken from your wallet for this campaign
+          {toPaise(c.platformFeePaise) > 0 ? ` (with ${formatINR(c.platformFeePaise)} platform fee)` : ""}.
+        </p>
       )}
 
       <Tabs defaultValue="performance">
         <TabsList>
           <TabsTrigger value="performance">Performance</TabsTrigger>
+          {c.slots && <TabsTrigger value="batches">Batches</TabsTrigger>}
           <TabsTrigger value="links">Tracking links</TabsTrigger>
           <TabsTrigger value="submissions">Submissions</TabsTrigger>
           <TabsTrigger value="details">Details</TabsTrigger>
@@ -202,6 +207,12 @@ function CampaignDetail({ id }: { id: string }) {
             <DevicesChart devices={statsQ.data?.data.devices} loading={statsQ.isLoading} description="Selected period" />
           </div>
         </TabsContent>
+
+        {c.slots && (
+          <TabsContent value="batches">
+            <BatchesCard path={`/campaigns/${c.id}/batches`} />
+          </TabsContent>
+        )}
 
         <TabsContent value="links">
           <LinksTable

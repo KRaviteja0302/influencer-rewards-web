@@ -1,3 +1,5 @@
+import type { PlatformFee } from "@/lib/types";
+
 export type BuiltinPlatform = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_REVIEW" | "X";
 /** A built-in app, or the key of an app the admin added (e.g. SNAPCHAT). */
 export type CampaignPlatform = BuiltinPlatform | (string & {});
@@ -22,6 +24,12 @@ export function setCustomApps(list: CustomApp[] | undefined) {
 export const getCustomApps = (): CustomApp[] => customApps;
 
 /** Name and "Open …" text of any app. `name` is the server's platformName, used for added apps. */
+/** Platform fee on top of a price. Same rule as the server: free links have no fee. */
+export function platformFeeOn(pricePaise: number, fee?: PlatformFee): number {
+  if (!fee || pricePaise <= 0) return 0;
+  return fee.type === "PERCENT" ? Math.floor((pricePaise * fee.value + 50) / 100) : fee.value;
+}
+
 export function platformLabel(p: CampaignPlatform | null | undefined, name?: string | null): { label: string; open: string } {
   if (isBuiltin(p)) return PLATFORM_LABELS[p];
   const label = name || customApps.find((c) => c.key === p)?.name || "Link";

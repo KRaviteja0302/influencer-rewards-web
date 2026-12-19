@@ -11,6 +11,7 @@ import {
   CampaignStatsGrid,
   RejectionNotice,
 } from "@/components/campaign/campaign-parts";
+import { BatchesCard } from "@/components/campaign/batches-card";
 import { LinksTable } from "@/components/campaign/links-table";
 import { SubmissionsTable } from "@/components/campaign/submissions-table";
 import { RequirePermission } from "@/components/layout/guards";
@@ -170,6 +171,7 @@ function CampaignDetail({ id }: { id: string }) {
       <Tabs defaultValue="overview">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          {c.slots && <TabsTrigger value="batches">Batches</TabsTrigger>}
           <TabsTrigger value="links">Links ({c.links?.length ?? 0})</TabsTrigger>
           {canReview && <TabsTrigger value="activities">Submissions</TabsTrigger>}
         </TabsList>
@@ -195,6 +197,11 @@ function CampaignDetail({ id }: { id: string }) {
             <ActivitiesList activities={c.activities ?? []} />
           </div>
         </TabsContent>
+        {c.slots && (
+          <TabsContent value="batches">
+            <BatchesCard path={`/admin/campaigns/${c.id}/batches`} />
+          </TabsContent>
+        )}
         <TabsContent value="links">
           <LinksTable links={c.links ?? []} />
         </TabsContent>

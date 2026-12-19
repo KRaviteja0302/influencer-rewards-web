@@ -259,7 +259,39 @@ export interface Campaign {
   links?: CampaignLink[];
   /** Owner / admin only: price taken from the influencer's wallet (0 after a refund). */
   feePaise?: Paise;
+  /** Owner / admin only: the platform fee inside feePaise. */
+  platformFeePaise?: Paise;
+  /** Count-based campaigns: places for users. */
+  slots?: { totalSlots: number; completedSlots: number; reservedSlots: number; availableSlots: number; batchSize: number } | null;
   stats?: CampaignStats;
+}
+
+/** One user holding a slot of a count-based campaign. */
+export interface BatchPerson {
+  id: string;
+  slotNo: number;
+  status: "RESERVED" | "COMPLETED";
+  inReview: boolean;
+  reservedAt: string | null;
+  completedAt: string | null;
+  user: { id: string; fullName: string | null; phone: string };
+}
+/** GET /campaigns/:id/batches */
+export interface CampaignBatches {
+  totalSlots: number;
+  completedSlots: number;
+  reservedSlots: number;
+  availableSlots: number;
+  waiting: number;
+  batchSize: number;
+  batches: { batchNo: number; total: number; completed: number; reserved: number; available: number }[];
+  batchNo: number;
+  people: BatchPerson[];
+}
+/** Admin setting, shown to influencers only. FIXED = paise per campaign, PERCENT = percent of the price. */
+export interface PlatformFee {
+  type: "FIXED" | "PERCENT";
+  value: number;
 }
 
 export interface DailyClicks {
@@ -433,6 +465,7 @@ export interface CampaignTarget {
 }
 
 export interface CampaignFees {
+  platformFee?: PlatformFee;
   feesPaise: Partial<Record<CampaignPlatform, number>>;
   /** Apps switched on by the admin for new campaigns. */
   enabled?: Partial<Record<CampaignPlatform, boolean>>;
