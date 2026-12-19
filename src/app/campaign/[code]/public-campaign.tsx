@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 import { API_BASE_URL, api, errorMessage, isApiError } from "@/lib/api";
 import { APP_DOWNLOAD_URL, APP_NAME } from "@/lib/config";
-import { formatDate, formatINR, humanize } from "@/lib/format";
+import { formatINR, humanize } from "@/lib/format";
 import type { ClickResponse, PublicLinkResponse } from "@/lib/types";
 
 function detectDevice(): { deviceType: string; platform: string } {
@@ -121,7 +121,6 @@ export function PublicCampaign() {
                 )}
                 <h1 className="text-2xl font-semibold leading-tight">{campaign.title}</h1>
                 {campaign.description && <p className="whitespace-pre-line text-sm text-muted-foreground">{campaign.description}</p>}
-                {campaign.endDate && <p className="text-xs text-muted-foreground">Ends {formatDate(campaign.endDate)}</p>}
               </div>
 
               {inactive ? (
