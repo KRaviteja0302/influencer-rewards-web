@@ -97,7 +97,7 @@ function BankCard({ audit, loading }: { audit: MoneyAudit | undefined; loading: 
       <CardHeader className="flex-row items-start justify-between gap-2">
         <div className="space-y-1">
           <CardTitle>Bank check</CardTitle>
-          <CardDescription>Match the last line with your real bank balance. The dates above do not change it.</CardDescription>
+          <CardDescription>Match &quot;Bank should have now&quot; with your real bank balance. The dates above do not change it.</CardDescription>
         </div>
         {canEdit && !editing ? (
           <Button variant="outline" size="sm" onClick={startEdit} disabled={loading}>
@@ -129,6 +129,15 @@ function BankCard({ audit, loading }: { audit: MoneyAudit | undefined; loading: 
             <SumLine sign="+" label={`Money in: added by influencers, ${from}`} value={n?.topupsAllTimePaise} />
             <SumLine sign="−" label={`Money out: paid to users, ${from}`} value={n?.withdrawalsPaidAllTimePaise} />
             <SumLine sign="=" label="Bank should have now" value={n?.bankShouldHavePaise} strong />
+            <div className="mt-6">
+              <SumLine sign="−" label="Belongs to influencers (their wallets)" value={n?.influencerBalance.totalPaise} />
+              <SumLine sign="−" label="Belongs to users (their wallets)" value={n?.userBalance.totalPaise} />
+              <SumLine sign="−" label="Live campaigns can still pay users up to" value={n?.liveRewardsPaise} />
+              <SumLine sign="=" label="Yours to keep" value={n?.yoursPaise} strong />
+              {(n?.yoursPaise ?? 0) < 0 && (
+                <p className="mt-2 text-sm font-medium text-destructive">You may have to pay more than you have. Check your prices and rewards in Prices &amp; payment.</p>
+              )}
+            </div>
           </div>
         )}
       </CardContent>
@@ -173,6 +182,7 @@ function MoneyAuditReport() {
       line("Summary", "Campaign prices taken", p.campaignFeesPaise),
       line("Summary", "Refunds to influencers", p.refundsPaise),
       line("Summary", "Our income", p.incomePaise),
+      line("Summary", "Platform fee (inside our income)", p.platformFeesPaise),
       line("Summary", "Rewards given to users", p.rewardsPaidPaise),
       line("Summary", "Rewards waiting", p.rewardsWaitingPaise),
       line("Summary", "Withdrawals paid to users", p.withdrawalsPaidPaise),
@@ -181,6 +191,8 @@ function MoneyAuditReport() {
       line("Bank", "Money in", n.topupsAllTimePaise),
       line("Bank", "Money out", n.withdrawalsPaidAllTimePaise),
       line("Bank", "Bank should have", n.bankShouldHavePaise),
+      line("Bank", "Live campaigns can still pay users", n.liveRewardsPaise),
+      line("Bank", "Yours to keep", n.yoursPaise),
       line("Now", "Influencer wallets", n.influencerBalance.totalPaise),
       line("Now", "User wallets", n.userBalance.totalPaise),
       line("Now", "Withdrawals waiting", n.withdrawalsOpenPaise),
@@ -224,7 +236,7 @@ function MoneyAuditReport() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Money in" value={formatINR(p?.topupsPaise)} hint={`Added by influencers · ${formatNumber(p?.topupsCount)} payments`} icon={ArrowDownLeft} tone="success" loading={loading} />
         <StatCard label="Money out" value={formatINR(p?.withdrawalsPaidPaise)} hint={`Paid to users · ${formatNumber(p?.withdrawalsPaidCount)} payments`} icon={ArrowUpRight} tone="warning" loading={loading} />
-        <StatCard label="Our income" value={formatINR(p?.incomePaise)} hint="Campaign prices minus refunds" icon={PiggyBank} tone="success" loading={loading} />
+        <StatCard label="Our income" value={formatINR(p?.incomePaise)} hint={`Link prices ${formatINR((p?.incomePaise ?? 0) - (p?.platformFeesPaise ?? 0))} + platform fee ${formatINR(p?.platformFeesPaise ?? 0)}`} icon={PiggyBank} tone="success" loading={loading} />
         <StatCard
           label="Our profit"
           value={formatINR(p?.profitPaise)}
@@ -244,8 +256,9 @@ function MoneyAuditReport() {
       <MoneyBarsChart data={a?.daily} series={INCOME_REWARDS} title="Income and rewards" description="Per day: campaign prices minus refunds vs rewards given to users" loading={loading} />
 
       <Section title="In this period" hint="Money that moved between the dates above.">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Campaign prices" value={formatINR(p?.campaignFeesPaise)} hint={`${formatNumber(p?.campaignFeesCount)} campaigns`} icon={Banknote} loading={loading} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <StatCard label="Platform fee" value={formatINR(p?.platformFeesPaise)} hint="Inside our income, after refunds" icon={PiggyBank} loading={loading} />
+          <StatCard label="Taken for campaigns" value={formatINR(p?.campaignFeesPaise)} hint={`${formatNumber(p?.campaignFeesCount)} campaigns, with platform fee`} icon={Banknote} loading={loading} />
           <StatCard label="Refunds" value={formatINR(p?.refundsPaise)} hint={`${formatNumber(p?.refundsCount)} refunds`} icon={Undo2} loading={loading} />
           <StatCard label="Rewards to users" value={formatINR(p?.rewardsPaidPaise)} hint={`${formatNumber(p?.rewardsPaidCount)} approved tasks`} icon={Gift} loading={loading} />
           <StatCard label="Rewards waiting" value={formatINR(p?.rewardsWaitingPaise)} hint={`${formatNumber(p?.rewardsWaitingCount)} not checked yet`} icon={Hourglass} tone="warning" loading={loading} />

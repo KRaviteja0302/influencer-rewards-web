@@ -4,7 +4,6 @@ import {
   ChartLine,
   FileText,
   GalleryHorizontal,
-  Gift,
   Landmark,
   LayoutDashboard,
   Megaphone,
@@ -81,7 +80,6 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     label: "Configuration",
     items: [
-      { href: "/admin/rewards", label: "Reward rules", icon: Gift, permission: "CONFIG_MANAGE" },
       { href: "/admin/notifications", label: "Broadcast", icon: Send, permission: "NOTIFICATIONS_MANAGE" },
       { href: "/admin/admins", label: "Admins & roles", icon: UserCog, permission: "ADMINS_MANAGE" },
       { href: "/admin/settings", label: "System config", icon: Settings, permission: "CONFIG_MANAGE" },

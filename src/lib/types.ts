@@ -610,6 +610,8 @@ export interface MoneyAudit {
     refundsPaise: number;
     refundsCount: number;
     incomePaise: number;
+    /** Part of incomePaise. */
+    platformFeesPaise: number;
     rewardsPaidPaise: number;
     rewardsPaidCount: number;
     rewardsWaitingPaise: number;
@@ -630,6 +632,8 @@ export interface MoneyAudit {
     topupsAllTimePaise: number;
     withdrawalsPaidAllTimePaise: number;
     bankShouldHavePaise: number;
+    liveRewardsPaise: number;
+    yoursPaise: number;
   };
   daily: MoneyAuditDay[];
   influencers: MoneyAuditInfluencer[];

@@ -1,39 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { type Resolver, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Image as ImageIcon, LoaderCircle, Plus, Trash, Upload } from "lucide-react";
+import { Image as ImageIcon, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input, Label, NativeSelect, RupeeInput, Textarea } from "@/components/ui/input";
-import { Switch } from "@/components/ui/misc";
+import { Field, Input, Label, Textarea } from "@/components/ui/input";
 import { api, errorMessage, isApiError } from "@/lib/api";
-import { formatINR, humanize, istDayOffset, istDayToISO, paiseToRupeesInput, rupeesToPaise, toISTDateInput } from "@/lib/format";
-import { ACTIVITY_TYPES, type ActivityType, type Campaign } from "@/lib/types";
+import { formatINR, istDayOffset, istDayToISO, toISTDateInput } from "@/lib/format";
+import type { Campaign } from "@/lib/types";
 import { ALL_PLATFORMS, detectPlatform, getCustomApps, isRewardFree, PLATFORM_LABELS, type CampaignPlatform } from "@/lib/campaign-platform";
 import type { CampaignTarget, CountTaskOption } from "@/lib/types";
 import { PlatformLabel } from "./platform-label";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
-const rupees = (label: string) =>
-  z.string().refine((v) => {
-    const p = rupeesToPaise(v);
-    return p !== null && p > 0;
-  }, `${label} must be a positive amount (up to 2 decimals)`);
-
-const activitySchema = z.object({
-  type: z.enum(ACTIVITY_TYPES as [ActivityType, ...ActivityType[]]),
-  title: z.string().trim().min(3, "Title is too short").max(150, "Max 150 characters"),
-  instructions: z.string().trim().max(1000, "Max 1000 characters"),
-  reward: rupees("Reward"),
-  requiresEvidence: z.boolean(),
-  maxPerUser: z.string().regex(/^\d+$/, "Whole number").refine((v) => Number(v) >= 1 && Number(v) <= 100, "Between 1 and 100"),
-});
 
 export const campaignSchema = z
   .object({
@@ -47,60 +31,19 @@ export const campaignSchema = z
     imageUrl: z.string(),
     startDate: z.string().min(1, "Pick a start date"),
     endDate: z.string().min(1, "Pick an end date"),
-    budget: rupees("Budget"),
-    activities: z.array(activitySchema).min(1, "Add at least one eligible activity"),
   })
   .superRefine((v, ctx) => {
     if (v.startDate && v.endDate && v.endDate < v.startDate) {
       ctx.addIssue({ code: "custom", path: ["endDate"], message: "End date must be on or after the start date" });
     }
-    const budget = rupeesToPaise(v.budget) ?? 0;
-    const maxReward = Math.max(0, ...v.activities.map((a) => rupeesToPaise(a.reward) ?? 0));
-    if (budget > 0 && maxReward > budget) {
-      ctx.addIssue({ code: "custom", path: ["budget"], message: `Budget must cover at least one reward (${formatINR(maxReward)})` });
-    }
-    const seen = new Set<string>();
-    v.activities.forEach((a, i) => {
-      if (a.type !== "CUSTOM" && seen.has(a.type)) {
-        ctx.addIssue({ code: "custom", path: ["activities", i, "type"], message: "This activity type is already added" });
-      }
-      seen.add(a.type);
-    });
   });
 
 export type CampaignFormValues = z.infer<typeof campaignSchema>;
-
-/** Google review campaigns have no reward, so the hidden budget and activity fields are not checked. */
-const reviewSchema = campaignSchema.safeExtend({
-  budget: z.string(),
-  activities: z.array(activitySchema.extend({ reward: z.string(), title: z.string(), maxPerUser: z.string() })),
-});
-
-/** Google reviews and count-based campaigns set their own budget and tasks, so those fields are not checked. */
-const makeResolver =
-  (simple: (link: string) => boolean): Resolver<CampaignFormValues> =>
-  (values, context, options) =>
-    zodResolver(simple(values.reelUrl) ? reviewSchema : campaignSchema)(values, context, options);
 
 /** "100 likes" or "50 people (Short video)". */
 export function targetText(t: { task: string; count: number }) {
   if (t.task === "INSTAGRAM_LIKE") return `${t.count} likes`;
   return `${t.count} people (${t.task === "YOUTUBE_SHORT" ? "Short video" : "Long video"})`;
-}
-
-const DEFAULT_TITLES: Record<ActivityType, string> = {
-  LINK_CLICK: "Open the post via the tracking link",
-  WATCH_REEL: "Watch the full video",
-  LIKE: "Like the post",
-  COMMENT: "Comment on the post",
-  SHARE: "Share the post",
-  FOLLOW: "Follow the creator",
-  SAVE: "Save the post",
-  CUSTOM: "Custom task",
-};
-
-function newActivity(type: ActivityType = "LIKE"): CampaignFormValues["activities"][number] {
-  return { type, title: DEFAULT_TITLES[type], instructions: "", reward: "", requiresEvidence: type !== "LINK_CLICK", maxPerUser: "1" };
 }
 
 export function campaignToFormValues(c: Campaign): CampaignFormValues {
@@ -112,15 +55,6 @@ export function campaignToFormValues(c: Campaign): CampaignFormValues {
     imageUrl: c.imageUrl ?? "",
     startDate: toISTDateInput(c.startDate),
     endDate: toISTDateInput(c.endDate),
-    budget: paiseToRupeesInput(c.budget?.totalPaise),
-    activities: (c.activities ?? []).map((a) => ({
-      type: a.type,
-      title: a.title,
-      instructions: a.instructions ?? "",
-      reward: paiseToRupeesInput(a.rewardPaise),
-      requiresEvidence: a.requiresEvidence,
-      maxPerUser: String(a.maxPerUser ?? 1),
-    })),
   };
 }
 
@@ -133,20 +67,6 @@ export function formValuesToPayload(v: CampaignFormValues) {
     imageUrl: v.imageUrl || undefined,
     startDate: istDayToISO(v.startDate, "start"),
     endDate: istDayToISO(v.endDate, "end"),
-    // The server adds the single reward-free "write a review" activity itself.
-    ...(isRewardFree(detectPlatform(v.reelUrl))
-      ? {}
-      : {
-          budgetPaise: rupeesToPaise(v.budget) ?? 0,
-          activities: v.activities.map((a) => ({
-            type: a.type,
-            title: a.title.trim(),
-            instructions: a.instructions.trim() || undefined,
-            rewardPaise: rupeesToPaise(a.reward) ?? 0,
-            requiresEvidence: a.requiresEvidence,
-            maxPerUser: Number(a.maxPerUser),
-          })),
-        }),
   };
 }
 
@@ -225,12 +145,8 @@ export function CampaignForm({
   onCancel: () => void;
 }) {
   const tasksFor = React.useCallback((link: string) => countTasks.filter((t) => t.platform === detectPlatform(link)), [countTasks]);
-  const resolver = React.useMemo(
-    () => makeResolver((link) => isRewardFree(detectPlatform(link)) || !!fixedTarget || tasksFor(link).length > 0),
-    [fixedTarget, tasksFor],
-  );
   const form = useForm<CampaignFormValues>({
-    resolver,
+    resolver: zodResolver(campaignSchema),
     defaultValues: initial ?? {
       title: "",
       description: "",
@@ -239,13 +155,10 @@ export function CampaignForm({
       imageUrl: "",
       startDate: istDayOffset(0),
       endDate: istDayOffset(30),
-      budget: "",
-      activities: [newActivity("LIKE")],
     },
   });
-  const { fields, append, remove } = useFieldArray({ control: form.control, name: "activities" });
   const { errors, isSubmitting } = form.formState;
-  const [imageUrl, activities, budget, link] = useWatch({ control: form.control, name: ["imageUrl", "activities", "budget", "reelUrl"] });
+  const [imageUrl, link] = useWatch({ control: form.control, name: ["imageUrl", "reelUrl"] });
   const platform = detectPlatform(link ?? "");
   const options = tasksFor(link ?? "");
   const [taskChoice, setTaskChoice] = React.useState<string>("");
@@ -257,28 +170,17 @@ export function CampaignForm({
   const picked = choices.find((o) => String(o.count) === countText) ?? choices[0];
   const count = picked?.count ?? 0;
   const countError = chosen && !picked ? "This task is not ready yet. Please try again later" : undefined;
-  // Google reviews and count-based campaigns: no budget and activity fields.
-  const rewardFree = isRewardFree(platform) || !!chosen || !!fixedTarget;
-
-  const budgetPaise = rupeesToPaise(budget) ?? 0;
-  const perUserMax = (activities ?? []).reduce((s, a) => s + (rupeesToPaise(a.reward) ?? 0) * (Number(a.maxPerUser) || 0), 0);
-
   const submit = form.handleSubmit(async (v) => {
     if (countError) return;
     try {
       const payload = formValuesToPayload(v);
-      if (chosen || fixedTarget) {
-        delete (payload as { budgetPaise?: number }).budgetPaise;
-        delete (payload as { activities?: unknown }).activities;
-      }
       await onSubmit(chosen ? { ...payload, target: { task: chosen.task, count } } : payload);
     } catch (e) {
       if (isApiError(e)) {
         const fieldErrors = e.fieldErrors;
-        const map: Record<string, keyof CampaignFormValues> = { budgetPaise: "budget" };
         let applied = false;
         for (const [k, msg] of Object.entries(fieldErrors)) {
-          const name = (map[k] ?? k) as keyof CampaignFormValues;
+          const name = k as keyof CampaignFormValues;
           if (name in form.getValues()) {
             form.setError(name, { message: msg });
             applied = true;
@@ -373,100 +275,18 @@ export function CampaignForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>{rewardFree ? "Schedule" : <>Schedule &amp; budget</>}</CardTitle>
-          <CardDescription>Dates are in IST.{!rewardFree && " The campaign stops accepting activity when the budget runs out."}</CardDescription>
+          <CardTitle>Schedule</CardTitle>
+          <CardDescription>Dates are in IST.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field label="Start date" htmlFor="c-start" error={errors.startDate?.message}>
             <Input id="c-start" type="date" aria-invalid={!!errors.startDate} {...form.register("startDate")} />
           </Field>
           <Field label="End date" htmlFor="c-end" error={errors.endDate?.message}>
             <Input id="c-end" type="date" aria-invalid={!!errors.endDate} {...form.register("endDate")} />
           </Field>
-          {!rewardFree && (
-              <Field label="Total budget" htmlFor="c-budget" error={errors.budget?.message}>
-                <RupeeInput id="c-budget" placeholder="5000" aria-invalid={!!errors.budget} {...form.register("budget")} />
-              </Field>
-            )}
-            {!rewardFree && budgetPaise > 0 && perUserMax > 0 && (
-              <p className="text-sm text-muted-foreground sm:col-span-3">
-                A user completing every activity earns up to <span className="font-medium text-foreground">{formatINR(perUserMax)}</span>. Your budget covers about{" "}
-                <span className="font-medium text-foreground">{Math.floor(budgetPaise / perUserMax).toLocaleString("en-IN")}</span> fully-engaged users.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {!rewardFree && (
-        <Card>
-          <CardHeader className="flex-row items-start justify-between gap-2">
-            <div className="space-y-1">
-              <CardTitle>Eligible activities</CardTitle>
-              <CardDescription>Rewards are paid only after an admin verifies the user&apos;s evidence.</CardDescription>
-            </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => append(newActivity("COMMENT"))} disabled={fields.length >= 8}>
-              <Plus /> Add activity
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {typeof errors.activities?.message === "string" && <p className="text-sm text-destructive">{errors.activities.message}</p>}
-            {fields.map((f, i) => {
-              const e = errors.activities?.[i];
-              return (
-                <div key={f.id} className="space-y-3 rounded-xl border p-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold">Activity {i + 1}</p>
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove activity ${i + 1}`} onClick={() => remove(i)} disabled={fields.length <= 1}>
-                      <Trash />
-                    </Button>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-[180px_1fr_140px]">
-                    <Field label="Type" htmlFor={`a-type-${i}`} error={e?.type?.message}>
-                      <NativeSelect
-                        id={`a-type-${i}`}
-                        {...form.register(`activities.${i}.type`, {
-                          onChange: (ev: React.ChangeEvent<HTMLSelectElement>) => {
-                            const t = ev.target.value as ActivityType;
-                            const current = form.getValues(`activities.${i}.title`);
-                            if (!current || Object.values(DEFAULT_TITLES).includes(current)) form.setValue(`activities.${i}.title`, DEFAULT_TITLES[t]);
-                          },
-                        })}
-                      >
-                        {ACTIVITY_TYPES.map((t) => (
-                          <option key={t} value={t}>
-                            {humanize(t)}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </Field>
-                    <Field label="Title shown to users" htmlFor={`a-title-${i}`} error={e?.title?.message}>
-                      <Input id={`a-title-${i}`} maxLength={150} aria-invalid={!!e?.title} {...form.register(`activities.${i}.title`)} />
-                    </Field>
-                    <Field label="Reward per user" htmlFor={`a-reward-${i}`} error={e?.reward?.message}>
-                      <RupeeInput id={`a-reward-${i}`} placeholder="10" aria-invalid={!!e?.reward} {...form.register(`activities.${i}.reward`)} />
-                    </Field>
-                  </div>
-                  <Field label="Instructions (optional)" htmlFor={`a-instr-${i}`} error={e?.instructions?.message}>
-                    <Input id={`a-instr-${i}`} maxLength={1000} {...form.register(`activities.${i}.instructions`)} />
-                  </Field>
-                  <div className="flex flex-wrap items-end gap-6">
-                    <Field label="Max per user" htmlFor={`a-max-${i}`} error={e?.maxPerUser?.message} className="w-28">
-                      <Input id={`a-max-${i}`} inputMode="numeric" {...form.register(`activities.${i}.maxPerUser`)} />
-                    </Field>
-                    <label className="flex items-center gap-2 pb-2 text-sm">
-                      <Switch
-                        checked={activities?.[i]?.requiresEvidence ?? true}
-                        onCheckedChange={(v) => form.setValue(`activities.${i}.requiresEvidence`, v, { shouldDirty: true })}
-                      />
-                      Require screenshot evidence
-                    </label>
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-      )}
+        </CardContent>
+      </Card>
 
       <div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
