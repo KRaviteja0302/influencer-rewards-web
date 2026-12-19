@@ -38,6 +38,7 @@ export default function ReportsPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["/campaigns/mine", { all: true }],
     queryFn: ({ signal }) => fetchAllCampaigns(signal),
+    refetchInterval: 60_000,
   });
   const campaigns = React.useMemo(() => data ?? [], [data]);
 
@@ -105,7 +106,7 @@ export default function ReportsPage() {
       <PageHeader title="Reports" description="Click and budget performance across all your campaigns." />
       {isLoading ? (
         <Skeleton className="h-96 w-full rounded-xl" />
-      ) : error ? (
+      ) : error && !data ? (
         <Card>
           <ErrorState error={error} onRetry={() => refetch()} />
         </Card>

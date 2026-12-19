@@ -224,7 +224,7 @@ function MoneyAuditReport() {
         <DateRange from={range.from} to={range.to} onChange={setRange} />
       </FilterBar>
 
-      {error ? (
+      {error && !data ? (
         <div className="rounded-md border border-destructive/40 p-4 text-sm">
           Could not load the report.{" "}
           <Button variant="link" className="h-auto p-0" onClick={() => refetch()}>

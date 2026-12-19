@@ -47,7 +47,7 @@ function HistoryDialog({ id, onOpenChange }: { id: string | null; onOpenChange: 
         </DialogHeader>
         {isLoading ? (
           <Skeleton className="h-24 w-full" />
-        ) : error ? (
+        ) : error && !data ? (
           <ErrorState error={error} onRetry={() => refetch()} className="py-4" />
         ) : logs.length === 0 ? (
           <p className="text-sm text-muted-foreground">No status changes recorded yet.</p>

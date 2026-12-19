@@ -10,7 +10,7 @@ import type { SupportContact } from "@/lib/types";
 
 /** Business details shown in the app and on the Terms, Privacy and Delete account pages. */
 export function ContactCard() {
-  const { data } = useApiQuery<SupportContact>("/support/contact");
+  const { data } = useApiQuery<SupportContact>("/support/contact", undefined, { refetchInterval: false });
   if (!data?.data) return null;
   return <ContactForm initial={data.data} />;
 }

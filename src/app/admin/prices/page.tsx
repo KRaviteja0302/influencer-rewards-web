@@ -678,7 +678,7 @@ function PlatformFeeCard({ saved }: { saved: PlatformFee }) {
 }
 
 function PricesContent() {
-  const { data, isLoading, error, refetch } = useApiQuery<SystemConfigEntry[]>("/admin/config");
+  const { data, isLoading, error, refetch } = useApiQuery<SystemConfigEntry[]>("/admin/config", undefined, { refetchInterval: false });
   if (isLoading) return <PageSkeleton />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const get = (key: string) => data.data.find((c) => c.key === key)?.value;

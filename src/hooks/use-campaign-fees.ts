@@ -9,7 +9,7 @@ import type { CampaignFees } from "@/lib/types";
  * so links from them are recognised in the campaign form.
  */
 export function useCampaignFees() {
-  const query = useApiQuery<CampaignFees>("/campaigns/fees");
+  const query = useApiQuery<CampaignFees>("/campaigns/fees", undefined, { refetchInterval: false });
   const fees = query.data?.data;
   if (fees) setCustomApps(fees.custom);
   return { ...query, fees };

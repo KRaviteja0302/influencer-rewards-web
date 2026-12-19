@@ -22,7 +22,7 @@ export default function EditCampaignPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
-  const { data, isLoading, error, refetch } = useApiQuery<Campaign>(`/campaigns/${id}`);
+  const { data, isLoading, error, refetch } = useApiQuery<Campaign>(`/campaigns/${id}`, undefined, { refetchInterval: false });
   // Loads the apps the admin added, so their links are recognised in the form.
   const appsQuery = useCampaignFees();
   const c = data?.data;

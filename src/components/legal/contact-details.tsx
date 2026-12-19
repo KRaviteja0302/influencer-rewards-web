@@ -5,7 +5,7 @@ import type { SupportContact } from "@/lib/types";
 
 /** Business details the admin saved in Settings. The in-app contact always works, so it is always shown. */
 export function ContactDetails() {
-  const { data } = useApiQuery<SupportContact>("/support/contact");
+  const { data } = useApiQuery<SupportContact>("/support/contact", undefined, { refetchInterval: false });
   const c = data?.data;
   const rows: [string, React.ReactNode][] = [];
   if (c?.businessName) rows.push(["Business", c.businessName]);

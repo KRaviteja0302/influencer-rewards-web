@@ -11,19 +11,29 @@ import {
 import { toast } from "sonner";
 import { api, errorMessage, type ApiResult, type QueryValue } from "@/lib/api";
 
-/** GET a contract endpoint. The query key is `[path, query]`, so invalidation can target a path prefix. */
+/** Open pages load their numbers again this often (not while the browser tab is hidden). */
+const AUTO_REFRESH_MS = 30_000;
+
+/**
+ * GET a contract endpoint. The query key is `[path, query]`, so invalidation can target a path prefix.
+ * Refreshes by itself; pass `refetchInterval: false` on pages where people type into a form made from the data.
+ * `isFetching` is true only when other data is asked for (page, filter), so the refresh does not flicker.
+ */
 export function useApiQuery<T>(
   path: string | null,
   query?: Record<string, QueryValue>,
-  options: { enabled?: boolean; refetchInterval?: number } = {},
+  options: { enabled?: boolean; refetchInterval?: number | false } = {},
 ) {
-  return useQuery<ApiResult<T>>({
+  const interval = options.refetchInterval ?? AUTO_REFRESH_MS;
+  const result = useQuery<ApiResult<T>>({
     queryKey: [path, query ?? {}],
     queryFn: ({ signal }) => api.get<T>(path as string, query, signal),
     enabled: !!path && (options.enabled ?? true),
     placeholderData: keepPreviousData,
-    refetchInterval: options.refetchInterval,
+    refetchInterval: interval,
+    refetchOnWindowFocus: interval !== false,
   });
+  return { ...result, isFetching: result.isPlaceholderData };
 }
 
 export function invalidatePaths(qc: QueryClient, prefixes: string[]) {

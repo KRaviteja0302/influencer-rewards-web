@@ -91,7 +91,7 @@ function EditDialog({ entry, onOpenChange }: { entry: SystemConfigEntry; onOpenC
 }
 
 function ConfigTable() {
-  const { data, isLoading, isFetching, error, refetch } = useApiQuery<SystemConfigEntry[]>("/admin/config");
+  const { data, isLoading, isFetching, error, refetch } = useApiQuery<SystemConfigEntry[]>("/admin/config", undefined, { refetchInterval: false });
   const [editing, setEditing] = React.useState<SystemConfigEntry | null>(null);
 
   const columns: Column<SystemConfigEntry>[] = [
