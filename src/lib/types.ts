@@ -441,6 +441,20 @@ export interface Topup {
   user?: UserSummary;
 }
 
+export type SupportTicketStatus = "OPEN" | "DONE";
+
+/** A message sent from Help & support in the app. */
+export interface SupportTicket {
+  id: string;
+  subject: string;
+  message: string;
+  status: SupportTicketStatus;
+  reply: string | null;
+  repliedAt: string | null;
+  createdAt: string;
+  user: UserSummary;
+}
+
 /** Admin settings `payment.receiver`: where influencers send money. */
 export interface PaymentReceiver {
   upiId: string;

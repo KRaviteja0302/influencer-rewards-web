@@ -135,7 +135,7 @@ export default function PrivacyPage() {
         <Bullets
           items={[
             "See and correct your details: Profile → Edit profile.",
-            "Get a copy of your data: Profile → Download my data.",
+            "Get a copy of your data: write to us using the contact details below.",
             "Turn off notifications in your phone settings.",
             "Ask us a question or make a complaint using the contact details below. If you are not happy with our answer, you can complain to the Data Protection Board of India.",
           ]}

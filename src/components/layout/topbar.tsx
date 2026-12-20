@@ -94,8 +94,13 @@ function ThemeToggle() {
   );
 }
 
+/** A support message opens its page in the admin panel. */
+const isSupportMessage = (n: AppNotification) => !!n.data && typeof n.data === "object" && "ticketId" in n.data;
+
 function NotificationsMenu() {
   const qc = useQueryClient();
+  const router = useRouter();
+  const { user } = useAuth();
   const { data, isLoading } = useApiQuery<AppNotification[]>("/notifications", { page: 1, limit: 8 }, { refetchInterval: 60_000 });
   const items = data?.data ?? [];
   const unread = Number(data?.meta?.unreadCount ?? items.filter((n) => !n.readAt).length);
@@ -108,6 +113,10 @@ function NotificationsMenu() {
     } catch {
       /* non-critical */
     }
+  };
+  const open = (n: AppNotification) => {
+    void markRead(n);
+    if (user?.role === "ADMIN" && isSupportMessage(n)) router.push("/admin/support");
   };
   const markAll = async () => {
     try {
@@ -146,7 +155,7 @@ function NotificationsMenu() {
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
           ) : (
             items.map((n) => (
-              <DropdownMenuItem key={n.id} onSelect={() => markRead(n)} className="flex-col items-start gap-0.5 py-2">
+              <DropdownMenuItem key={n.id} onSelect={() => open(n)} className="flex-col items-start gap-0.5 py-2">
                 <span className="flex w-full items-center gap-2">
                   {!n.readAt && <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
                   <span className={cn("truncate text-sm", !n.readAt && "font-semibold")}>{n.title}</span>

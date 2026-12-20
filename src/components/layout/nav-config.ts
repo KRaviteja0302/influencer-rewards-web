@@ -7,6 +7,7 @@ import {
   Landmark,
   LayoutDashboard,
   Megaphone,
+  MessageCircle,
   MousePointerClick,
   IndianRupee,
   PiggyBank,
@@ -51,6 +52,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/influencers", label: "Influencers", icon: BadgeCheck, permission: "INFLUENCERS_MANAGE" },
       { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone, permission: "CAMPAIGNS_MANAGE" },
       { href: "/admin/verifications", label: "Activity review", icon: FileText, permission: "VERIFICATIONS_MANAGE" },
+      { href: "/admin/support", label: "Support messages", icon: MessageCircle, permission: "USERS_MANAGE" },
     ],
   },
   {
