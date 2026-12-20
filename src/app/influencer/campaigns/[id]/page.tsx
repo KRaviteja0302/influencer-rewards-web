@@ -181,7 +181,7 @@ function CampaignDetail({ id }: { id: string }) {
         <p className="text-sm text-muted-foreground">
           {formatINR(c.feePaise)} was taken from your wallet for this campaign
           {toPaise(c.platformFeePaise) > 0 ? ` (with ${formatINR(c.platformFeePaise)} platform fee)` : ""}.
-          {toPaise(c.refundedPaise) > 0 ? ` ${formatINR(c.refundedPaise)} came back for ${c.target?.task === "INSTAGRAM_LIKE" ? "likes" : "people"} that did not come.` : ""}
+          {toPaise(c.refundedPaise) > 0 ? ` ${formatINR(c.refundedPaise)} came back for people that did not come.` : ""}
         </p>
       )}
 

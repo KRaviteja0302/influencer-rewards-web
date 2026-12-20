@@ -161,7 +161,7 @@ interface CountTaskSetting {
   watchMinutes?: number;
 }
 const COUNT_TASKS: { key: CountTaskKey; title: string; hint: string; unit: string }[] = [
-  { key: "INSTAGRAM_LIKE", title: "Instagram: likes", hint: "Each user likes the post and sends a screenshot.", unit: "Likes" },
+  { key: "INSTAGRAM_LIKE", title: "Instagram: likes & comments", hint: "Each user likes the post and comments, then sends a screenshot.", unit: "People" },
   { key: "YOUTUBE_SHORT", title: "YouTube: Short video", hint: "Each user watches the Short and comments, then sends a screenshot.", unit: "People" },
   { key: "YOUTUBE_LONG", title: "YouTube: Long video", hint: "Each user likes, comments and watches the minimum minutes, then sends a screenshot.", unit: "People" },
 ];
@@ -353,7 +353,7 @@ function RewardsCard({
         </CardHeader>
         <CardContent className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {shares.map((x) => (
-            <Field key={x.key} label={x.title} htmlFor={`share-${x.key}`} hint={`By itself, for ${x.people} ${x.key === "INSTAGRAM_LIKE" ? "likes" : "people"}`}>
+            <Field key={x.key} label={x.title} htmlFor={`share-${x.key}`} hint={`By itself, for ${x.people} people`}>
               <RupeeInput id={`share-${x.key}`} value={paiseToRupeesInput(x.rewardPaise)} readOnly className="bg-muted" />
             </Field>
           ))}

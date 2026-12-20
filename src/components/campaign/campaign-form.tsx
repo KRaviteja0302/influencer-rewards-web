@@ -40,9 +40,9 @@ export const campaignSchema = z
 
 export type CampaignFormValues = z.infer<typeof campaignSchema>;
 
-/** "100 likes" or "50 people (Short video)". */
+/** "100 likes & comments" or "50 people (Short video)". */
 export function targetText(t: { task: string; count: number }) {
-  if (t.task === "INSTAGRAM_LIKE") return `${t.count} likes`;
+  if (t.task === "INSTAGRAM_LIKE") return `${t.count} likes & comments`;
   return `${t.count} people (${t.task === "YOUTUBE_SHORT" ? "Short video" : "Long video"})`;
 }
 
@@ -251,7 +251,7 @@ export function CampaignForm({
               <p className="text-sm sm:col-span-2">
                 {chosen.task === "YOUTUBE_LONG" && `Each user likes, comments and watches at least ${chosen.watchMinutes} minutes. `}
                 {chosen.task === "YOUTUBE_SHORT" && "Each user watches the Short and comments. "}
-                {chosen.task === "INSTAGRAM_LIKE" && "Each user likes the post. "}
+                {chosen.task === "INSTAGRAM_LIKE" && "Each user likes the post and writes a comment. "}
                 {picked && (
                   <>
                     {count} {chosen.unit}: {priceNote?.(picked) ?? <span className="font-semibold">{formatINR(picked.pricePaise)}</span>}
