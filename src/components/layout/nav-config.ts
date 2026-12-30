@@ -10,6 +10,7 @@ import {
   MessageCircle,
   MousePointerClick,
   IndianRupee,
+  KeyRound,
   PiggyBank,
   Receipt,
   ScrollText,
@@ -53,6 +54,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone, permission: "CAMPAIGNS_MANAGE" },
       { href: "/admin/verifications", label: "Activity review", icon: FileText, permission: "VERIFICATIONS_MANAGE" },
       { href: "/admin/support", label: "Support messages", icon: MessageCircle, permission: "USERS_MANAGE" },
+      { href: "/admin/pin-requests", label: "Forgot PIN requests", icon: KeyRound, permission: "USERS_MANAGE" },
     ],
   },
   {

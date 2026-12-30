@@ -96,6 +96,8 @@ function ThemeToggle() {
 
 /** A support message opens its page in the admin panel. */
 const isSupportMessage = (n: AppNotification) => !!n.data && typeof n.data === "object" && "ticketId" in n.data;
+/** A Forgot PIN request opens its page too. */
+const isPinRequest = (n: AppNotification) => !!n.data && typeof n.data === "object" && "pinRequestId" in n.data;
 
 function NotificationsMenu() {
   const qc = useQueryClient();
@@ -117,6 +119,7 @@ function NotificationsMenu() {
   const open = (n: AppNotification) => {
     void markRead(n);
     if (user?.role === "ADMIN" && isSupportMessage(n)) router.push("/admin/support");
+    if (user?.role === "ADMIN" && isPinRequest(n)) router.push("/admin/pin-requests");
   };
   const markAll = async () => {
     try {

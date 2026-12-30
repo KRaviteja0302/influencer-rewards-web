@@ -441,6 +441,17 @@ export interface Topup {
   user?: UserSummary;
 }
 
+export type PinRequestStatus = "PENDING" | "ALLOWED" | "REJECTED";
+
+/** "Forgot PIN" asked from a phone the account was not used on. */
+export interface PinRequest {
+  id: string;
+  status: PinRequestStatus;
+  createdAt: string;
+  handledAt: string | null;
+  user: UserSummary;
+}
+
 export type SupportTicketStatus = "OPEN" | "DONE";
 
 /** A message sent from Help & support in the app. */
