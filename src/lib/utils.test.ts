@@ -27,36 +27,58 @@ describe("detectPlatform", () => {
   ])("rejects %s", (url) => expect(detectPlatform(url)).toBeNull());
 
   it("validates profile URLs", () => {
-    expect(INSTAGRAM_PROFILE_REGEX.test("https://www.instagram.com/some.handle/")).toBe(true);
-    expect(INSTAGRAM_PROFILE_REGEX.test("https://www.instagram.com/reel/abc/def")).toBe(false);
+    expect(
+      INSTAGRAM_PROFILE_REGEX.test("https://www.instagram.com/some.handle/"),
+    ).toBe(true);
+    expect(
+      INSTAGRAM_PROFILE_REGEX.test("https://www.instagram.com/reel/abc/def"),
+    ).toBe(false);
   });
 });
 
 describe("toCsv", () => {
   it("escapes quotes, commas and newlines and neutralises formulas", () => {
-    const csv = toCsv(["Name", "Note"], [
-      ['He said "hi"', "a,b"],
-      ["=SUM(A1)", "line1\nline2"],
-      [null, 5],
-    ]);
-    expect(csv).toBe('Name,Note\r\n"He said ""hi""","a,b"\r\n\'=SUM(A1),"line1\nline2"\r\n,5');
+    const csv = toCsv(
+      ["Name", "Note"],
+      [
+        ['He said "hi"', "a,b"],
+        ["=SUM(A1)", "line1\nline2"],
+        [null, 5],
+      ],
+    );
+    expect(csv).toBe(
+      'Name,Note\r\n"He said ""hi""","a,b"\r\n\'=SUM(A1),"line1\nline2"\r\n,5',
+    );
   });
 });
 
 describe("diffJson", () => {
   it("reports added, removed and changed fields by path", () => {
-    const rows = diffJson({ status: "PENDING", budget: { total: 100 }, gone: 1 }, { status: "APPROVED", budget: { total: 100 }, added: true });
+    const rows = diffJson(
+      { status: "PENDING", budget: { total: 100 }, gone: 1 },
+      { status: "APPROVED", budget: { total: 100 }, added: true },
+    );
     const byPath = Object.fromEntries(rows.map((r) => [r.path, r.kind]));
-    expect(byPath).toEqual({ status: "changed", "budget.total": "same", gone: "removed", added: "added" });
+    expect(byPath).toEqual({
+      status: "changed",
+      "budget.total": "same",
+      gone: "removed",
+      added: "added",
+    });
   });
 });
 
 describe("apps added by the admin", () => {
   it("recognises only their websites, never redirects", async () => {
-    const { setCustomApps, platformLabel } = await import("./campaign-platform");
-    setCustomApps([{ key: "SNAPCHAT", name: "Snapchat", domains: ["snapchat.com"] }]);
+    const { setCustomApps, platformLabel } =
+      await import("./campaign-platform");
+    setCustomApps([
+      { key: "SNAPCHAT", name: "Snapchat", domains: ["snapchat.com"] },
+    ]);
     expect(detectPlatform("https://www.snapchat.com/add/me")).toBe("SNAPCHAT");
-    expect(detectPlatform("https://snapchat.com/a?u=https%3A%2F%2Fevil.com")).toBeNull();
+    expect(
+      detectPlatform("https://snapchat.com/a?u=https%3A%2F%2Fevil.com"),
+    ).toBeNull();
     expect(detectPlatform("https://snapchat.com/redirect/x")).toBeNull();
     expect(detectPlatform("https://snapchat.com.evil.com/a")).toBeNull();
     expect(platformLabel("SNAPCHAT").label).toBe("Snapchat");

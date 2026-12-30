@@ -98,6 +98,8 @@ function ThemeToggle() {
 const isSupportMessage = (n: AppNotification) => !!n.data && typeof n.data === "object" && "ticketId" in n.data;
 /** A Forgot PIN request opens its page too. */
 const isPinRequest = (n: AppNotification) => !!n.data && typeof n.data === "object" && "pinRequestId" in n.data;
+/** A message from the website Contact form opens the enquiries page. */
+const isEnquiry = (n: AppNotification) => !!n.data && typeof n.data === "object" && "enquiryId" in n.data;
 
 function NotificationsMenu() {
   const qc = useQueryClient();
@@ -120,6 +122,7 @@ function NotificationsMenu() {
     void markRead(n);
     if (user?.role === "ADMIN" && isSupportMessage(n)) router.push("/admin/support");
     if (user?.role === "ADMIN" && isPinRequest(n)) router.push("/admin/pin-requests");
+    if (user?.role === "ADMIN" && isEnquiry(n)) router.push("/admin/website/enquiries");
   };
   const markAll = async () => {
     try {

@@ -1,0 +1,257 @@
+/* Public website (/) only. Everything is scoped under .gv so the panels are not touched. */
+.gv {
+  --gv-purple: #7c14f5;
+  --gv-deep: #6200d9;
+  --gv-violet: #a855f7;
+  --gv-pink: #ec09b5;
+  --gv-lavender: #f3e8ff;
+  --gv-bg: #faf8ff;
+  --gv-white: #ffffff;
+  --gv-text: #100b2d;
+  --gv-text-2: #5b556d;
+  --gv-footer: #190f36;
+  --gv-yellow: #ffc107;
+  --gv-green: #16c784;
+  --gv-grad: linear-gradient(135deg, #a855f7 0%, #7c14f5 50%, #ec09b5 100%);
+  --gv-hero: linear-gradient(120deg, #f8f3ff 0%, #ede5ff 45%, #d8b4fe 75%, #c084fc 100%);
+  --gv-mx: 0;
+  --gv-my: 0;
+  background: var(--gv-bg);
+  color: var(--gv-text);
+  font-family: var(--font-gv-body), system-ui, sans-serif;
+  overflow-x: clip;
+  color-scheme: light;
+}
+html:has(.gv) {
+  scroll-behavior: smooth;
+}
+.gv h1,
+.gv h2,
+.gv h3,
+.gv .gv-display {
+  font-family: var(--font-gv-head), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.gv section[id] {
+  scroll-margin-top: 84px;
+}
+.gv-grad-text {
+  background: var(--gv-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.8rem 1.6rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  will-change: transform;
+}
+.gv-btn:focus-visible {
+  outline: 3px solid var(--gv-violet);
+  outline-offset: 3px;
+}
+.gv-btn-primary {
+  background: var(--gv-grad);
+  background-size: 160% 160%;
+  color: #fff;
+  box-shadow: 0 10px 28px -10px rgb(124 20 245 / 0.65);
+}
+.gv-btn-primary:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 34px -12px rgb(236 9 181 / 0.6);
+  background-position: 100% 50%;
+}
+.gv-btn-ghost {
+  background: #fff;
+  color: var(--gv-deep);
+  box-shadow: inset 0 0 0 1.5px rgb(124 20 245 / 0.35);
+}
+.gv-btn-ghost:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1.5px var(--gv-purple), 0 10px 24px -14px rgb(124 20 245 / 0.6);
+}
+.gv-link {
+  position: relative;
+}
+.gv-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gv-grad);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+.gv-link:hover::after,
+.gv-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Hero */
+.gv-hero {
+  background: var(--gv-hero);
+  background-size: 200% 200%;
+  animation: gv-bg 18s ease-in-out infinite alternate;
+}
+@keyframes gv-bg {
+  from { background-position: 0% 30%; }
+  to { background-position: 100% 70%; }
+}
+.gv-orbit {
+  border: 2px solid rgb(168 85 247 / 0.45);
+  box-shadow: 0 0 40px rgb(168 85 247 / 0.35), inset 0 0 40px rgb(168 85 247 / 0.2);
+  animation: gv-spin 30s linear infinite;
+}
+.gv-orbit::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gv-pink);
+  box-shadow: 0 0 16px var(--gv-pink);
+}
+@keyframes gv-spin {
+  to { transform: rotate(360deg); }
+}
+.gv-parallax {
+  transform: translate3d(calc(var(--gv-mx) * var(--depth, 10px)), calc(var(--gv-my) * var(--depth, 10px)), 0);
+  transition: transform 0.4s ease-out;
+}
+.gv-float {
+  animation: gv-float var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes gv-float {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-14px) rotate(calc(var(--rot, 0deg) * -1)); }
+}
+.gv-icon3d {
+  filter: drop-shadow(0 14px 18px rgb(60 10 120 / 0.28));
+}
+.gv-sparkle {
+  animation: gv-twinkle 3.2s ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes gv-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(20deg); }
+}
+
+/* Cards */
+.gv-card {
+  position: relative;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 30px -18px rgb(50 20 110 / 0.35);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
+}
+.gv-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--gv-grad);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.gv-card:hover {
+  transform: perspective(900px) translateY(-6px) rotateX(3deg) rotateY(-2deg);
+  box-shadow: 0 24px 40px -20px rgb(98 0 217 / 0.45);
+}
+.gv-card:hover::before {
+  opacity: 1;
+}
+.gv-card:hover .gv-card-icon {
+  transform: translateY(-4px) rotate(-6deg) scale(1.06);
+}
+.gv-card-icon {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gv-glass {
+  background: rgb(255 255 255 / 0.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.7);
+}
+
+/* Steps */
+.gv-dash {
+  background-image: linear-gradient(90deg, var(--gv-violet) 50%, transparent 50%);
+  background-size: 14px 2px;
+  animation: gv-dash 1.2s linear infinite;
+}
+@keyframes gv-dash {
+  to { background-position: 14px 0; }
+}
+
+/* Scroll reveal: added by <SiteMotion>. Without JS everything stays visible. */
+.gv-js [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s ease var(--d, 0s), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s);
+}
+.gv-js [data-reveal="left"] { transform: translateX(-30px); }
+.gv-js [data-reveal="right"] { transform: translateX(30px); }
+.gv-js [data-reveal="zoom"] { transform: scale(0.92); }
+.gv-js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+.gv-line {
+  display: block;
+  overflow: hidden;
+}
+.gv-line > span {
+  display: inline-block;
+  animation: gv-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes gv-rise {
+  from { transform: translateY(105%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.gv-fade-up {
+  animation: gv-fade-up 0.8s ease both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes gv-fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.gv-wave {
+  display: block;
+  width: 100%;
+  height: 70px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.gv) { scroll-behavior: auto; }
+  .gv *,
+  .gv *::before,
+  .gv *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .gv-js [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  .gv-parallax { transform: none; }
+}

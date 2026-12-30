@@ -1,7 +1,9 @@
 import { createBrowserTokenStore, type TokenStore } from "./token-store";
 import type { AuthTokens, PageMeta } from "./types";
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000").replace(/\/+$/, "");
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000"
+).replace(/\/+$/, "");
 export const API_PREFIX = "/api/v1";
 
 export type ApiErrorCode =
@@ -22,7 +24,12 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly details: unknown;
 
-  constructor(status: number, code: ApiErrorCode, message: string, details?: unknown) {
+  constructor(
+    status: number,
+    code: ApiErrorCode,
+    message: string,
+    details?: unknown,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
@@ -37,8 +44,14 @@ export class ApiError extends Error {
     if (Array.isArray(d)) {
       for (const item of d) {
         if (item && typeof item === "object") {
-          const rec = item as { path?: unknown; field?: unknown; message?: unknown };
-          const key = Array.isArray(rec.path) ? rec.path.join(".") : String(rec.path ?? rec.field ?? "");
+          const rec = item as {
+            path?: unknown;
+            field?: unknown;
+            message?: unknown;
+          };
+          const key = Array.isArray(rec.path)
+            ? rec.path.join(".")
+            : String(rec.path ?? rec.field ?? "");
           if (key && typeof rec.message === "string") out[key] = rec.message;
         }
       }
@@ -57,7 +70,10 @@ export function isApiError(e: unknown): e is ApiError {
 }
 
 /** Human-readable message for any thrown value. */
-export function errorMessage(e: unknown, fallback = "Something went wrong. Please try again."): string {
+export function errorMessage(
+  e: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
   if (e instanceof ApiError) return e.message || fallback;
   if (e instanceof Error) return e.message || fallback;
   return fallback;
@@ -119,15 +135,28 @@ async function parseBody<T>(res: Response): Promise<Envelope<T> | null> {
   }
 }
 
-function toError(status: number, env: Envelope<unknown> | null, fallbackText: string): ApiError {
+function toError(
+  status: number,
+  env: Envelope<unknown> | null,
+  fallbackText: string,
+): ApiError {
   const err = env?.error;
-  const code = err?.code || (status === 401 ? "UNAUTHORIZED" : status === 403 ? "FORBIDDEN" : status === 404 ? "NOT_FOUND" : "INTERNAL_ERROR");
+  const code =
+    err?.code ||
+    (status === 401
+      ? "UNAUTHORIZED"
+      : status === 403
+        ? "FORBIDDEN"
+        : status === 404
+          ? "NOT_FOUND"
+          : "INTERNAL_ERROR");
   return new ApiError(status, code, err?.message || fallbackText, err?.details);
 }
 
 export function createApiClient(opts: ApiClientOptions) {
   const { baseUrl, tokenStore } = opts;
-  const doFetch: typeof fetch = (...args) => (opts.fetchImpl ?? globalThis.fetch)(...args);
+  const doFetch: typeof fetch = (...args) =>
+    (opts.fetchImpl ?? globalThis.fetch)(...args);
   let refreshInFlight: Promise<string | null> | null = null;
   let sessionExpiredListener = opts.onSessionExpired;
 
@@ -152,18 +181,28 @@ export function createApiClient(opts: ApiClientOptions) {
       try {
         res = await doFetch(`${baseUrl}${API_PREFIX}/auth/refresh`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
           body: JSON.stringify({ refreshToken }),
         });
       } catch {
-        throw new ApiError(0, "NETWORK_ERROR", "Unable to reach the server. Check your connection.");
+        throw new ApiError(
+          0,
+          "NETWORK_ERROR",
+          "Unable to reach the server. Check your connection.",
+        );
       }
       const env = await parseBody<AuthTokens>(res);
       if (!res.ok || !env?.success || !env.data?.accessToken) {
         expireSession();
         return null;
       }
-      tokenStore.setTokens({ accessToken: env.data.accessToken, refreshToken: env.data.refreshToken });
+      tokenStore.setTokens({
+        accessToken: env.data.accessToken,
+        refreshToken: env.data.refreshToken,
+      });
       return env.data.accessToken;
     })().finally(() => {
       refreshInFlight = null;
@@ -171,9 +210,24 @@ export function createApiClient(opts: ApiClientOptions) {
     return refreshInFlight;
   }
 
-  async function send<T>(path: string, options: RequestOptions, isRetry: boolean): Promise<ApiResult<T>> {
-    const { method = "GET", query, body, formData, auth = true, idempotencyKey, signal } = options;
-    const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
+  async function send<T>(
+    path: string,
+    options: RequestOptions,
+    isRetry: boolean,
+  ): Promise<ApiResult<T>> {
+    const {
+      method = "GET",
+      query,
+      body,
+      formData,
+      auth = true,
+      idempotencyKey,
+      signal,
+    } = options;
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      ...options.headers,
+    };
     let payload: BodyInit | undefined;
     if (formData) {
       payload = formData;
@@ -187,15 +241,22 @@ export function createApiClient(opts: ApiClientOptions) {
 
     let res: Response;
     try {
-      res = await doFetch(`${baseUrl}${API_PREFIX}${path}${buildQuery(query)}`, {
-        method,
-        headers,
-        body: payload,
-        signal,
-      });
+      res = await doFetch(
+        `${baseUrl}${API_PREFIX}${path}${buildQuery(query)}`,
+        {
+          method,
+          headers,
+          body: payload,
+          signal,
+        },
+      );
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") throw e;
-      throw new ApiError(0, "NETWORK_ERROR", "Unable to reach the server. Check your connection.");
+      throw new ApiError(
+        0,
+        "NETWORK_ERROR",
+        "Unable to reach the server. Check your connection.",
+      );
     }
 
     const env = await parseBody<T>(res);
@@ -210,7 +271,8 @@ export function createApiClient(opts: ApiClientOptions) {
       if (error.code === "TOKEN_EXPIRED") {
         // Another request may have already rotated the token while this one was in flight.
         const current = tokenStore.getAccessToken();
-        const fresh = current && current !== usedToken ? current : await refreshTokens();
+        const fresh =
+          current && current !== usedToken ? current : await refreshTokens();
         if (fresh) return send<T>(path, options, true);
         throw error;
       }
@@ -219,21 +281,37 @@ export function createApiClient(opts: ApiClientOptions) {
     throw error;
   }
 
-  const request = <T>(path: string, options: RequestOptions = {}) => send<T>(path, options, false);
+  const request = <T>(path: string, options: RequestOptions = {}) =>
+    send<T>(path, options, false);
 
   return {
     request,
-    get: <T>(path: string, query?: Record<string, QueryValue>, signal?: AbortSignal) =>
-      request<T>(path, { method: "GET", query, signal }),
-    post: <T>(path: string, body?: unknown, extra?: Omit<RequestOptions, "method" | "body">) =>
-      request<T>(path, { method: "POST", body: body ?? {}, ...extra }),
-    put: <T>(path: string, body?: unknown, extra?: Omit<RequestOptions, "method" | "body">) =>
-      request<T>(path, { method: "PUT", body: body ?? {}, ...extra }),
-    patch: <T>(path: string, body?: unknown, extra?: Omit<RequestOptions, "method" | "body">) =>
-      request<T>(path, { method: "PATCH", body: body ?? {}, ...extra }),
+    get: <T>(
+      path: string,
+      query?: Record<string, QueryValue>,
+      signal?: AbortSignal,
+    ) => request<T>(path, { method: "GET", query, signal }),
+    post: <T>(
+      path: string,
+      body?: unknown,
+      extra?: Omit<RequestOptions, "method" | "body">,
+    ) => request<T>(path, { method: "POST", body: body ?? {}, ...extra }),
+    put: <T>(
+      path: string,
+      body?: unknown,
+      extra?: Omit<RequestOptions, "method" | "body">,
+    ) => request<T>(path, { method: "PUT", body: body ?? {}, ...extra }),
+    patch: <T>(
+      path: string,
+      body?: unknown,
+      extra?: Omit<RequestOptions, "method" | "body">,
+    ) => request<T>(path, { method: "PATCH", body: body ?? {}, ...extra }),
     delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
-    upload: <T>(path: string, formData: FormData, extra?: Omit<RequestOptions, "method" | "formData">) =>
-      request<T>(path, { method: "POST", formData, ...extra }),
+    upload: <T>(
+      path: string,
+      formData: FormData,
+      extra?: Omit<RequestOptions, "method" | "formData">,
+    ) => request<T>(path, { method: "POST", formData, ...extra }),
     refreshTokens,
     tokenStore,
     setSessionExpiredListener(listener: (() => void) | undefined) {
@@ -251,7 +329,8 @@ export const api: ApiClient = createApiClient({
 });
 
 export function newIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+    return crypto.randomUUID();
   // RFC4122-ish fallback for very old browsers
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;

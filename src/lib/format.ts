@@ -61,7 +61,10 @@ export function toPaise(value: Paise | null | undefined): number {
 }
 
 /** `12345678` paise → `₹1,23,456.78` (Indian digit grouping). */
-export function formatINR(paise: Paise | null | undefined, opts: { whole?: boolean } = {}): string {
+export function formatINR(
+  paise: Paise | null | undefined,
+  opts: { whole?: boolean } = {},
+): string {
   const p = toPaise(paise);
   if (opts.whole) return inrWholeFormatter.format(Math.round(p / 100));
   return inrFormatter.format(p / 100);
@@ -71,11 +74,16 @@ export function formatINR(paise: Paise | null | undefined, opts: { whole?: boole
  * Parses a rupee amount typed by a human ("1,250.5", "₹ 99", "100") into integer paise
  * without floating-point drift. Returns `null` for invalid input or more than 2 decimals.
  */
-export function rupeesToPaise(input: string | number | null | undefined): number | null {
+export function rupeesToPaise(
+  input: string | number | null | undefined,
+): number | null {
   if (input === null || input === undefined) return null;
-  const raw = String(input).replace(/[₹,\s]/g, "").trim();
+  const raw = String(input)
+    .replace(/[₹,\s]/g, "")
+    .trim();
   if (raw === "") return null;
-  const match = /^(-)?(\d+)(?:\.(\d{1,2}))?$/.exec(raw) ?? /^(-)?()\.(\d{1,2})$/.exec(raw);
+  const match =
+    /^(-)?(\d+)(?:\.(\d{1,2}))?$/.exec(raw) ?? /^(-)?()\.(\d{1,2})$/.exec(raw);
   if (!match) return null;
   const [, sign, whole, frac = ""] = match;
   const wholePaise = Number(whole || "0") * 100;
@@ -92,7 +100,9 @@ export function paiseToRupeesInput(paise: Paise | null | undefined): string {
   const abs = Math.abs(p);
   const rupees = Math.floor(abs / 100);
   const rem = abs % 100;
-  return rem === 0 ? `${sign}${rupees}` : `${sign}${rupees}.${String(rem).padStart(2, "0")}`;
+  return rem === 0
+    ? `${sign}${rupees}`
+    : `${sign}${rupees}.${String(rem).padStart(2, "0")}`;
 }
 
 export function formatNumber(n: number | null | undefined): string {
@@ -103,7 +113,10 @@ export function formatCompact(n: number | null | undefined): string {
   return compactFormatter.format(n ?? 0);
 }
 
-export function formatPercent(n: number | null | undefined, digits = 1): string {
+export function formatPercent(
+  n: number | null | undefined,
+  digits = 1,
+): string {
   const v = Number.isFinite(n ?? NaN) ? (n as number) : 0;
   return `${v.toFixed(digits)}%`;
 }
@@ -115,13 +128,19 @@ function parseDate(value: string | Date | null | undefined): Date | null {
 }
 
 /** `11 Dec 2026` in IST. */
-export function formatDate(value: string | Date | null | undefined, fallback = "—"): string {
+export function formatDate(
+  value: string | Date | null | undefined,
+  fallback = "—",
+): string {
   const d = parseDate(value);
   return d ? dateFormatter.format(d) : fallback;
 }
 
 /** `11 Dec 2026, 3:45 pm` in IST. */
-export function formatDateTime(value: string | Date | null | undefined, fallback = "—"): string {
+export function formatDateTime(
+  value: string | Date | null | undefined,
+  fallback = "—",
+): string {
   const d = parseDate(value);
   return d ? dateTimeFormatter.format(d) : fallback;
 }
@@ -130,31 +149,48 @@ export function formatDateTime(value: string | Date | null | undefined, fallback
 export function formatShortDate(value: string | null | undefined): string {
   if (!value) return "";
   // A bare day bucket is already an IST/calendar day — render it as-is (noon UTC avoids TZ edge).
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : parseDate(value);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T12:00:00Z`)
+    : parseDate(value);
   if (!d) return value;
   return /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "2-digit", month: "short" }).format(d)
+    ? new Intl.DateTimeFormat("en-IN", {
+        timeZone: "UTC",
+        day: "2-digit",
+        month: "short",
+      }).format(d)
     : shortDateFormatter.format(d);
 }
 
 /** ISO timestamp → `YYYY-MM-DD` calendar day in IST (for `<input type="date">`). */
-export function toISTDateInput(value: string | Date | null | undefined): string {
+export function toISTDateInput(
+  value: string | Date | null | undefined,
+): string {
   const d = parseDate(value);
   return d ? isoDayFormatter.format(d) : "";
 }
 
 /** `YYYY-MM-DD` (IST calendar day) → ISO UTC instant at the start or end of that day. */
-export function istDayToISO(day: string, edge: "start" | "end" = "start"): string {
+export function istDayToISO(
+  day: string,
+  edge: "start" | "end" = "start",
+): string {
   const time = edge === "start" ? "00:00:00.000" : "23:59:59.999";
   return new Date(`${day}T${time}+05:30`).toISOString();
 }
 
 /** Today in IST shifted by `offsetDays`, as `YYYY-MM-DD`. */
-export function istDayOffset(offsetDays: number, now: Date = new Date()): string {
+export function istDayOffset(
+  offsetDays: number,
+  now: Date = new Date(),
+): string {
   return toISTDateInput(new Date(now.getTime() + offsetDays * 86_400_000));
 }
 
-export function formatRelative(value: string | Date | null | undefined, now: Date = new Date()): string {
+export function formatRelative(
+  value: string | Date | null | undefined,
+  now: Date = new Date(),
+): string {
   const d = parseDate(value);
   if (!d) return "—";
   const diffSec = Math.round((d.getTime() - now.getTime()) / 1000);

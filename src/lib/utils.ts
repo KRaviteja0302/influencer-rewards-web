@@ -6,7 +6,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** Instagram profile URL, e.g. https://instagram.com/some.handle */
-export const INSTAGRAM_PROFILE_REGEX = /^https?:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?(\?.*)?$/i;
+export const INSTAGRAM_PROFILE_REGEX =
+  /^https?:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?(\?.*)?$/i;
 
 export const INSTAGRAM_HANDLE_REGEX = /^@?[A-Za-z0-9._]{1,30}$/;
 
@@ -35,8 +36,14 @@ export function toCsv(headers: string[], rows: CsvValue[][]): string {
 }
 
 /** Triggers a client-side download of a CSV file (UTF-8 BOM so Excel renders ₹ correctly). */
-export function downloadCsv(filename: string, headers: string[], rows: CsvValue[][]): void {
-  const blob = new Blob(["﻿" + toCsv(headers, rows)], { type: "text/csv;charset=utf-8" });
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: CsvValue[][],
+): void {
+  const blob = new Blob(["﻿" + toCsv(headers, rows)], {
+    type: "text/csv;charset=utf-8",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

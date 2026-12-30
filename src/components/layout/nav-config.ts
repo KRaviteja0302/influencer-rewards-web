@@ -4,6 +4,8 @@ import {
   ChartLine,
   FileText,
   GalleryHorizontal,
+  Globe,
+  Inbox,
   Landmark,
   LayoutDashboard,
   Megaphone,
@@ -61,6 +63,13 @@ export const ADMIN_NAV: NavGroup[] = [
     label: "App content",
     items: [
       { href: "/admin/banners", label: "Banners", icon: GalleryHorizontal, permission: "CONFIG_MANAGE" },
+    ],
+  },
+  {
+    label: "Website",
+    items: [
+      { href: "/admin/website", label: "Website settings", icon: Globe, permission: "CONFIG_MANAGE", exact: true },
+      { href: "/admin/website/enquiries", label: "Website enquiries", icon: Inbox, permission: "USERS_MANAGE" },
     ],
   },
   {

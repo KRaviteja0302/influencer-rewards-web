@@ -37,12 +37,14 @@ export type WalletTxnSource =
   | "CAMPAIGN_FUNDING"
   | "CAMPAIGN_REFUND"
   | "TOPUP";
-export type WithdrawalStatus = "REQUESTED" | "APPROVED" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED";
+export type WithdrawalStatus =
+  "REQUESTED" | "APPROVED" | "PROCESSING" | "PAID" | "REJECTED" | "FAILED";
 export type PaymentStatus = "INITIATED" | "SUCCESS" | "FAILED";
 export type PayoutMethod = "UPI" | "BANK_TRANSFER";
 export type FraudSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type FraudStatus = "OPEN" | "REVIEWED" | "DISMISSED" | "ACTION_TAKEN";
-export type NotificationType = "SYSTEM" | "CAMPAIGN" | "REWARD" | "WALLET" | "VERIFICATION" | "WITHDRAWAL";
+export type NotificationType =
+  "SYSTEM" | "CAMPAIGN" | "REWARD" | "WALLET" | "VERIFICATION" | "WITHDRAWAL";
 export type AdminPermission =
   | "USERS_MANAGE"
   | "INFLUENCERS_MANAGE"
@@ -58,8 +60,16 @@ export type AdminPermission =
   | "REPORTS_VIEW";
 
 export const ROLES: Role[] = ["USER", "INFLUENCER", "ADMIN"];
-export const ACCOUNT_STATUSES: AccountStatus[] = ["ACTIVE", "SUSPENDED", "DELETED"];
-export const VERIFICATION_STATUSES: VerificationStatus[] = ["PENDING", "VERIFIED", "REJECTED"];
+export const ACCOUNT_STATUSES: AccountStatus[] = [
+  "ACTIVE",
+  "SUSPENDED",
+  "DELETED",
+];
+export const VERIFICATION_STATUSES: VerificationStatus[] = [
+  "PENDING",
+  "VERIFIED",
+  "REJECTED",
+];
 export const CAMPAIGN_STATUSES: CampaignStatus[] = [
   "DRAFT",
   "PENDING_APPROVAL",
@@ -80,7 +90,11 @@ export const ACTIVITY_TYPES: ActivityType[] = [
   "SAVE",
   "CUSTOM",
 ];
-export const SUBMISSION_STATUSES: SubmissionStatus[] = ["PENDING", "APPROVED", "REJECTED"];
+export const SUBMISSION_STATUSES: SubmissionStatus[] = [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+];
 export const WITHDRAWAL_STATUSES: WithdrawalStatus[] = [
   "REQUESTED",
   "APPROVED",
@@ -89,9 +103,23 @@ export const WITHDRAWAL_STATUSES: WithdrawalStatus[] = [
   "REJECTED",
   "FAILED",
 ];
-export const PAYMENT_STATUSES: PaymentStatus[] = ["INITIATED", "SUCCESS", "FAILED"];
-export const FRAUD_SEVERITIES: FraudSeverity[] = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
-export const FRAUD_STATUSES: FraudStatus[] = ["OPEN", "REVIEWED", "DISMISSED", "ACTION_TAKEN"];
+export const PAYMENT_STATUSES: PaymentStatus[] = [
+  "INITIATED",
+  "SUCCESS",
+  "FAILED",
+];
+export const FRAUD_SEVERITIES: FraudSeverity[] = [
+  "LOW",
+  "MEDIUM",
+  "HIGH",
+  "CRITICAL",
+];
+export const FRAUD_STATUSES: FraudStatus[] = [
+  "OPEN",
+  "REVIEWED",
+  "DISMISSED",
+  "ACTION_TAKEN",
+];
 export const ADMIN_PERMISSIONS: AdminPermission[] = [
   "USERS_MANAGE",
   "INFLUENCERS_MANAGE",
@@ -253,7 +281,11 @@ export interface Campaign {
   startDate: string;
   endDate: string;
   createdAt: string;
-  influencer: { id: string; displayName: string; socialAccounts: SocialAccount[] };
+  influencer: {
+    id: string;
+    displayName: string;
+    socialAccounts: SocialAccount[];
+  };
   budget: CampaignBudget | null;
   activities: Activity[];
   links?: CampaignLink[];
@@ -264,7 +296,13 @@ export interface Campaign {
   /** Owner / admin only: given back for likes (or people) that did not come. */
   refundedPaise?: Paise;
   /** Count-based campaigns: places for users. */
-  slots?: { totalSlots: number; completedSlots: number; reservedSlots: number; availableSlots: number; batchSize: number } | null;
+  slots?: {
+    totalSlots: number;
+    completedSlots: number;
+    reservedSlots: number;
+    availableSlots: number;
+    batchSize: number;
+  } | null;
   stats?: CampaignStats;
 }
 
@@ -286,7 +324,13 @@ export interface CampaignBatches {
   availableSlots: number;
   waiting: number;
   batchSize: number;
-  batches: { batchNo: number; total: number; completed: number; reserved: number; available: number }[];
+  batches: {
+    batchNo: number;
+    total: number;
+    completed: number;
+    reserved: number;
+    available: number;
+  }[];
   batchNo: number;
   people: BatchPerson[];
 }
@@ -326,7 +370,10 @@ export interface UserSummary {
   email?: string | null;
   role?: Role;
   status?: AccountStatus;
-  profile?: Pick<UserProfile, "fullName" | "avatarUrl" | "instagramHandle" | "upiId"> | null;
+  profile?: Pick<
+    UserProfile,
+    "fullName" | "avatarUrl" | "instagramHandle" | "upiId"
+  > | null;
 }
 
 export interface Submission {
@@ -343,7 +390,13 @@ export interface Submission {
   createdAt: string;
   evidenceFiles: EvidenceFile[];
   activity: { id: string; type: ActivityType; title: string };
-  campaign: { id: string; title: string; imageUrl: string | null; platform?: CampaignPlatform; platformName?: string };
+  campaign: {
+    id: string;
+    title: string;
+    imageUrl: string | null;
+    platform?: CampaignPlatform;
+    platformName?: string;
+  };
   user?: UserSummary;
   duplicateEvidence?: boolean;
 }
@@ -512,7 +565,8 @@ export interface CampaignFees {
   availablePaise: number | null;
 }
 
-export type BannerPlatform = "GOOGLE_REVIEW" | "YOUTUBE" | "FACEBOOK" | "INSTAGRAM_REELS" | "GENERAL";
+export type BannerPlatform =
+  "GOOGLE_REVIEW" | "YOUTUBE" | "FACEBOOK" | "INSTAGRAM_REELS" | "GENERAL";
 
 /** Body for creating or replacing a banner. */
 export interface BannerInput {
@@ -527,6 +581,35 @@ export interface BannerInput {
 
 export interface Banner extends BannerInput {
   id: string;
+}
+
+/** Public website settings (config key website.content). Empty = not shown. */
+export interface WebsiteContent {
+  phone: string;
+  whatsapp: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  facebookUrl: string;
+  refundUrl: string;
+  appUrl: string;
+  heroImageUrl: string;
+  aboutImageUrl: string;
+}
+
+export type WebsiteEnquiryStatus = "NEW" | "DONE";
+
+/** A message from the Contact form on the public website. */
+export interface WebsiteEnquiry {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string | null;
+  service: string;
+  message: string;
+  status: WebsiteEnquiryStatus;
+  handledAt: string | null;
+  createdAt: string;
 }
 
 /** Public business details (GET /support/contact). */
@@ -581,11 +664,19 @@ export interface InfluencerDashboard {
 
 export interface ClickAnalytics {
   daily: DailyClicks[];
-  topCampaigns: { campaignId: string; title: string; total: number; unique: number }[];
+  topCampaigns: {
+    campaignId: string;
+    title: string;
+    total: number;
+    unique: number;
+  }[];
   devices: DeviceCount[];
 }
 
-export type AdminInfluencer = Influencer & { user?: UserSummary; campaignsCount?: number };
+export type AdminInfluencer = Influencer & {
+  user?: UserSummary;
+  campaignsCount?: number;
+};
 export type AdminWallet = Wallet & { userId?: string; user?: UserSummary };
 export type AdminUserDetail = User & {
   wallet?: Wallet | null;
@@ -594,7 +685,13 @@ export type AdminUserDetail = User & {
   deletionRequestedAt?: string | null;
   lastLoginAt?: string | null;
   /** Approved and pending rewards per app. */
-  earningsByApp?: { platform: CampaignPlatform; name?: string; earnedPaise: number; pendingPaise: number; approvedCount: number }[];
+  earningsByApp?: {
+    platform: CampaignPlatform;
+    name?: string;
+    earnedPaise: number;
+    pendingPaise: number;
+    approvedCount: number;
+  }[];
 };
 
 export interface PublicLinkResponse {

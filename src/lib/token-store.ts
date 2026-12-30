@@ -21,7 +21,9 @@ export interface TokenStore {
 const STORAGE_KEY = "ip.auth.v1";
 export const ROLE_COOKIE = "ip_role";
 
-export function createMemoryTokenStore(initial?: Partial<AuthTokens>): TokenStore {
+export function createMemoryTokenStore(
+  initial?: Partial<AuthTokens>,
+): TokenStore {
   let access = initial?.accessToken ?? null;
   let refresh = initial?.refreshToken ?? null;
   const listeners = new Set<() => void>();
@@ -66,7 +68,10 @@ export function createBrowserTokenStore(): TokenStore {
       if (e.key !== STORAGE_KEY) return;
       const next = readStorage();
       if (next.accessToken && next.refreshToken) {
-        memory.setTokens({ accessToken: next.accessToken, refreshToken: next.refreshToken });
+        memory.setTokens({
+          accessToken: next.accessToken,
+          refreshToken: next.refreshToken,
+        });
       } else {
         memory.clear();
       }
