@@ -34,7 +34,7 @@ export const ThumbIcon = (p: IconProps) => <Pic name="thumbs-up" {...p} />;
 
 /** The GoViral logo: the purple play button. */
 export function LogoMark({ className }: { className?: string }) {
-  return <Pic name="play-3d" className={className} eager />;
+  return <Pic name="goviral-logo" title="GoViral" className={`rounded-xl ${className ?? ""}`} eager />;
 }
 
 export function Sparkle({

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CircleExclamationPoint, Smartphone, Sparkles } from "lucide-react";
+import { CircleExclamationPoint, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
@@ -80,9 +80,8 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm border-0 shadow-none sm:border sm:shadow-sm">
       <CardHeader className="items-center pb-2 text-center">
-        <span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Sparkles className="size-5" />
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
+        <img src="/assets/images/goviral-logo.webp" alt="GoViral" className="mb-2 size-14 rounded-2xl" />
         <CardTitle className="text-xl">Sign in to {APP_NAME}</CardTitle>
         <CardDescription>For influencers and administrators</CardDescription>
       </CardHeader>

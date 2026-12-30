@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { Menu, PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, SheetContent } from "@/components/ui/dialog";
 import { APP_NAME } from "@/lib/config";
@@ -87,9 +87,8 @@ function NavList({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collap
 function Brand({ collapsed, area }: { collapsed?: boolean; area: string }) {
   return (
     <div className={cn("flex h-16 items-center gap-2 border-b px-4", collapsed && "justify-center px-0")}>
-      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Sparkles className="size-4" />
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
+      <img src="/assets/images/goviral-logo.webp" alt="GoViral" className="size-9 shrink-0 rounded-lg" />
       {!collapsed && (
         <div className="min-w-0 leading-tight">
           <p className="truncate text-sm font-semibold">{APP_NAME}</p>
