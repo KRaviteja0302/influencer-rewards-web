@@ -5,35 +5,35 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.002 260);
-  --foreground: oklch(0.18 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 260);
-  --primary: oklch(0.52 0.2 275);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.006 260);
-  --secondary-foreground: oklch(0.25 0.02 260);
-  --muted: oklch(0.96 0.006 260);
-  --muted-foreground: oklch(0.5 0.02 260);
-  --accent: oklch(0.95 0.012 275);
-  --accent-foreground: oklch(0.25 0.04 275);
-  --destructive: oklch(0.58 0.22 25);
-  --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.55 0.15 150);
-  --warning: oklch(0.72 0.16 75);
-  --border: oklch(0.91 0.006 260);
-  --input: oklch(0.89 0.008 260);
-  --ring: oklch(0.52 0.2 275);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.3 0.02 260);
-  --sidebar-accent: oklch(0.95 0.012 275);
-  --sidebar-accent-foreground: oklch(0.3 0.12 275);
+  --background: #f8f5ff;
+  --foreground: #1f2937;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+  --primary: #6c02ea;
+  --primary-foreground: #ffffff;
+  --secondary: #f3edff;
+  --secondary-foreground: #1c0251;
+  --muted: #f3edff;
+  --muted-foreground: #64748b;
+  --accent: #efe5fd;
+  --accent-foreground: #6c02ea;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --warning: #f59e0b;
+  --border: #e8e0f5;
+  --input: #e8e0f5;
+  --ring: #6c02ea;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f2937;
+  --sidebar-accent: #efe5fd;
+  --sidebar-accent-foreground: #6c02ea;
 
   /* Chart palette (validated categorical order, light surface) */
-  --chart-1: #257de0;
-  --chart-2: #f47230;
+  --chart-1: #6c02ea;
+  --chart-2: #ef008c;
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #ee7fac;
@@ -42,34 +42,34 @@
 }
 
 .dark {
-  --background: oklch(0.15 0.01 260);
-  --foreground: oklch(0.95 0.005 260);
-  --card: oklch(0.19 0.012 260);
-  --card-foreground: oklch(0.95 0.005 260);
-  --popover: oklch(0.2 0.012 260);
-  --popover-foreground: oklch(0.95 0.005 260);
-  --primary: oklch(0.66 0.17 275);
-  --primary-foreground: oklch(0.15 0.02 275);
-  --secondary: oklch(0.25 0.012 260);
-  --secondary-foreground: oklch(0.95 0.005 260);
-  --muted: oklch(0.25 0.012 260);
-  --muted-foreground: oklch(0.68 0.015 260);
-  --accent: oklch(0.27 0.03 275);
-  --accent-foreground: oklch(0.95 0.005 260);
-  --destructive: oklch(0.62 0.2 25);
+  --background: #0e0820;
+  --foreground: #f5f1ff;
+  --card: #170f2e;
+  --card-foreground: #f5f1ff;
+  --popover: #1b1235;
+  --popover-foreground: #f5f1ff;
+  --primary: #9b5cf6;
+  --primary-foreground: #ffffff;
+  --secondary: #21173f;
+  --secondary-foreground: #f5f1ff;
+  --muted: #21173f;
+  --muted-foreground: #a9a1c6;
+  --accent: #2c1a5c;
+  --accent-foreground: #f5f1ff;
+  --destructive: #ef4444;
   --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.68 0.15 150);
-  --warning: oklch(0.78 0.15 75);
-  --border: oklch(0.28 0.012 260);
-  --input: oklch(0.3 0.012 260);
-  --ring: oklch(0.66 0.17 275);
-  --sidebar: oklch(0.17 0.012 260);
-  --sidebar-foreground: oklch(0.85 0.01 260);
-  --sidebar-accent: oklch(0.25 0.03 275);
-  --sidebar-accent-foreground: oklch(0.95 0.01 275);
+  --success: #22c55e;
+  --warning: #fbbf24;
+  --border: #32255a;
+  --input: #3a2b66;
+  --ring: #9b5cf6;
+  --sidebar: #130c27;
+  --sidebar-foreground: #e4ddf7;
+  --sidebar-accent: #2c1a5c;
+  --sidebar-accent-foreground: #f5f1ff;
 
-  --chart-1: #338ced;
-  --chart-2: #e76624;
+  --chart-1: #9b5cf6;
+  --chart-2: #ff3da5;
   --chart-3: #00a888;
   --chart-4: #d28e05;
   --chart-5: #e24d8b;
@@ -79,12 +79,14 @@
 
 /* The mobile app's brand colours (mobile/lib/core/theme/app_colors.dart), used on the public pages. */
 @theme {
-  --color-brand-ink: #1b1240;
-  --color-brand-deep: #2a1b66;
-  --color-brand-violet: #5232e0;
-  --color-brand-saffron: #ff9f43;
-  --color-brand-coral: #ff5f7e;
-  --color-brand-green: #12b76a;
+  --color-brand-pink: #ef008c;
+  --color-brand-purple: #770dcc;
+  --color-brand-ink: #1c0251;
+  --color-brand-deep: #2e0680;
+  --color-brand-violet: #6c02ea;
+  --color-brand-saffron: #f59e0b;
+  --color-brand-coral: #ef008c;
+  --color-brand-green: #16a34a;
 }
 
 @theme inline {

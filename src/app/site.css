@@ -1,19 +1,19 @@
 /* Public website (/) only. Everything is scoped under .gv so the panels are not touched. */
 .gv {
-  --gv-purple: #7c14f5;
-  --gv-deep: #6200d9;
-  --gv-violet: #a855f7;
-  --gv-pink: #ec09b5;
-  --gv-lavender: #f3e8ff;
-  --gv-bg: #faf8ff;
+  --gv-purple: #6c02ea;
+  --gv-deep: #770dcc;
+  --gv-violet: #8e3df2;
+  --gv-pink: #ef008c;
+  --gv-lavender: #efe5fd;
+  --gv-bg: #f8f5ff;
   --gv-white: #ffffff;
-  --gv-text: #100b2d;
-  --gv-text-2: #5b556d;
-  --gv-footer: #190f36;
-  --gv-yellow: #ffc107;
-  --gv-green: #16c784;
-  --gv-grad: linear-gradient(135deg, #a855f7 0%, #7c14f5 50%, #ec09b5 100%);
-  --gv-hero: linear-gradient(120deg, #f8f3ff 0%, #ede5ff 45%, #d8b4fe 75%, #c084fc 100%);
+  --gv-text: #1c0251;
+  --gv-text-2: #64748b;
+  --gv-footer: #1c0251;
+  --gv-yellow: #f59e0b;
+  --gv-green: #16a34a;
+  --gv-grad: linear-gradient(90deg, #6c02ea 0%, #770dcc 50%, #ef008c 100%);
+  --gv-hero: linear-gradient(120deg, #ffffff 0%, #f8f5ff 40%, #efe5fd 75%, #fde7f3 100%);
   --gv-mx: 0;
   --gv-my: 0;
   background: var(--gv-bg);
@@ -59,23 +59,22 @@ html:has(.gv) {
 }
 .gv-btn-primary {
   background: var(--gv-grad);
-  background-size: 160% 160%;
   color: #fff;
-  box-shadow: 0 10px 28px -10px rgb(124 20 245 / 0.65);
+  box-shadow: 0 10px 28px -10px rgb(108 2 234 / 0.65);
 }
 .gv-btn-primary:hover {
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 16px 34px -12px rgb(236 9 181 / 0.6);
-  background-position: 100% 50%;
+  box-shadow: 0 16px 34px -12px rgb(239 0 140 / 0.6);
+  filter: brightness(1.05);
 }
 .gv-btn-ghost {
   background: #fff;
   color: var(--gv-deep);
-  box-shadow: inset 0 0 0 1.5px rgb(124 20 245 / 0.35);
+  box-shadow: inset 0 0 0 1.5px rgb(108 2 234 / 0.35);
 }
 .gv-btn-ghost:hover {
   transform: translateY(-2px);
-  box-shadow: inset 0 0 0 1.5px var(--gv-purple), 0 10px 24px -14px rgb(124 20 245 / 0.6);
+  box-shadow: inset 0 0 0 1.5px var(--gv-purple), 0 10px 24px -14px rgb(108 2 234 / 0.6);
 }
 .gv-link {
   position: relative;

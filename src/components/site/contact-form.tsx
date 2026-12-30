@@ -19,7 +19,7 @@ type Values = EnquiryValues;
 type Errors = Partial<Record<keyof Values, string>>;
 
 const inputCls =
-  "w-full rounded-2xl border border-[#e4dcf5] bg-white px-4 py-3 text-[15px] text-[var(--gv-text)] outline-none transition placeholder:text-[#a29cb5] focus:border-[var(--gv-purple)] focus:shadow-[0_0_0_4px_rgb(124_20_245/0.12)] aria-[invalid=true]:border-[#e11d48]";
+  "w-full rounded-2xl border border-[#e8e0f5] bg-white px-4 py-3 text-[15px] text-[var(--gv-text)] outline-none transition placeholder:text-[#a29cb5] focus:border-[var(--gv-purple)] focus:shadow-[0_0_0_4px_rgb(108_2_234/0.12)] aria-[invalid=true]:border-[#e11d48]";
 
 export function ContactForm() {
   const [v, setV] = React.useState<Values>(EMPTY);
