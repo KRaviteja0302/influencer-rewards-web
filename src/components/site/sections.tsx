@@ -17,7 +17,6 @@ import {
   FacebookIcon,
   GoogleIcon,
   InstagramIcon,
-  LogoMark,
   Pic,
   PlayIcon,
   Sparkle,
@@ -888,12 +887,11 @@ export function Footer({
         {...reveal()}
       >
         <div>
-          <div className="flex items-center gap-2.5">
-            <LogoMark className="size-10" />
-            <span className="gv-display text-lg font-extrabold">
-              {SITE_NAME}
-            </span>
-          </div>
+          <Pic
+            name="goviral-logo-dark"
+            title={SITE_NAME}
+            className="h-12 w-auto"
+          />
           <p className="mt-4 max-w-xs text-[15px] text-white/65">
             A digital marketing company helping brands connect with audiences
             and grow their online presence.

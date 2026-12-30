@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SITE_NAV } from "@/lib/site-info";
-import { LogoMark } from "./site-icons";
+import { Pic } from "./site-icons";
 
 export function SiteHeader() {
   // On other pages (Terms, Privacy) the menu goes back to the home page: /#services.
@@ -41,13 +41,12 @@ export function SiteHeader() {
           className="flex items-center gap-2.5"
           onClick={() => setOpen(false)}
         >
-          <LogoMark className="size-10" />
-          <span className="gv-display text-lg font-extrabold leading-none">
-            Go<span className="gv-grad-text">Viral</span>
-            <span className="block text-[10px] font-semibold tracking-[0.2em] text-[var(--gv-text-2)]">
-              PVT LTD
-            </span>
-          </span>
+          <Pic
+            name="goviral-logo-light"
+            title="GoViral PVT LTD"
+            className="h-11 w-auto sm:h-12"
+            eager
+          />
         </a>
 
         <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">

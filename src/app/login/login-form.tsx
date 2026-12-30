@@ -7,7 +7,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CircleExclamationPoint, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { errorMessage, isApiError } from "@/lib/api";
@@ -15,7 +21,11 @@ import { APP_DOWNLOAD_URL, APP_NAME } from "@/lib/config";
 import { homePathForRole, useAuth } from "@/providers/auth-provider";
 
 const schema = z.object({
-  email: z.string().trim().min(1, "Email is required").pipe(z.email("Enter a valid email address")),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .pipe(z.email("Enter a valid email address")),
   password: z.string().min(1, "Password is required"),
 });
 type Values = z.infer<typeof schema>;
@@ -31,9 +41,14 @@ export function LoginForm() {
   const params = useSearchParams();
   const { login, logout, user, status } = useAuth();
   const [formError, setFormError] = React.useState<string | null>(null);
-  const [mobileOnly, setMobileOnly] = React.useState(params.get("reason") === "mobile-only");
+  const [mobileOnly, setMobileOnly] = React.useState(
+    params.get("reason") === "mobile-only",
+  );
 
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", password: "" },
+  });
   const { errors, isSubmitting } = form.formState;
 
   // Set while a submit is in flight so the "already signed in" redirect below doesn't race the post-login checks.
@@ -41,7 +56,13 @@ export function LoginForm() {
 
   // Already signed in → go home.
   React.useEffect(() => {
-    if (submittingRef.current || status !== "authenticated" || !user || user.status !== "ACTIVE") return;
+    if (
+      submittingRef.current ||
+      status !== "authenticated" ||
+      !user ||
+      user.status !== "ACTIVE"
+    )
+      return;
     const home = homePathForRole(user.role);
     if (home) router.replace(safeNext(params.get("next"), home));
   }, [status, user, router, params]);
@@ -68,7 +89,9 @@ export function LoginForm() {
       if (isApiError(e) && (e.status === 401 || e.code === "UNAUTHORIZED")) {
         setFormError("Incorrect email or password.");
       } else if (isApiError(e) && e.code === "RATE_LIMITED") {
-        setFormError("Too many attempts. Please wait a few minutes and try again.");
+        setFormError(
+          "Too many attempts. Please wait a few minutes and try again.",
+        );
       } else {
         setFormError(errorMessage(e));
       }
@@ -80,24 +103,42 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm border-0 shadow-none sm:border sm:shadow-sm">
       <CardHeader className="items-center pb-2 text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
-        <img src="/assets/images/goviral-logo.webp" alt="GoViral" className="mb-2 size-14 rounded-2xl" />
+        {/* eslint-disable @next/next/no-img-element -- small static logos */}
+        <img
+          src="/assets/images/goviral-logo-light.webp"
+          alt={APP_NAME}
+          className="mx-auto mb-3 h-14 w-auto dark:hidden"
+        />
+        <img
+          src="/assets/images/goviral-logo-dark.webp"
+          alt={APP_NAME}
+          className="mx-auto mb-3 hidden h-14 w-auto dark:block"
+        />
+        {/* eslint-enable @next/next/no-img-element */}
         <CardTitle className="text-xl">Sign in to {APP_NAME}</CardTitle>
         <CardDescription>For influencers and administrators</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {mobileOnly && (
-          <div role="status" className="flex gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+          <div
+            role="status"
+            className="flex gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm"
+          >
             <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" />
             <div>
               <p className="font-medium">Users use the mobile app</p>
               <p className="text-muted-foreground">
-                This dashboard is for influencers and admins. Please sign in with your phone number in the mobile app to
-                earn rewards.
+                This dashboard is for influencers and admins. Please sign in
+                with your phone number in the mobile app to earn rewards.
                 {APP_DOWNLOAD_URL && (
                   <>
                     {" "}
-                    <a href={APP_DOWNLOAD_URL} className="font-medium text-primary underline-offset-2 hover:underline" target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={APP_DOWNLOAD_URL}
+                      className="font-medium text-primary underline-offset-2 hover:underline"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       Get the app
                     </a>
                   </>
@@ -107,17 +148,40 @@ export function LoginForm() {
           </div>
         )}
         {formError && (
-          <div role="alert" className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          >
             <CircleExclamationPoint className="size-4 shrink-0" />
             {formError}
           </div>
         )}
-        <form onSubmit={(e) => void form.handleSubmit(submitHandler)(e)} className="grid gap-4" noValidate>
+        <form
+          onSubmit={(e) => void form.handleSubmit(submitHandler)(e)}
+          className="grid gap-4"
+          noValidate
+        >
           <Field label="Email" htmlFor="email" error={errors.email?.message}>
-            <Input id="email" type="email" autoComplete="email" placeholder="you@company.com" aria-invalid={!!errors.email} {...form.register("email")} />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              aria-invalid={!!errors.email}
+              {...form.register("email")}
+            />
           </Field>
-          <Field label="Password" htmlFor="password" error={errors.password?.message}>
-            <PasswordInput id="password" autoComplete="current-password" aria-invalid={!!errors.password} {...form.register("password")} />
+          <Field
+            label="Password"
+            htmlFor="password"
+            error={errors.password?.message}
+          >
+            <PasswordInput
+              id="password"
+              autoComplete="current-password"
+              aria-invalid={!!errors.password}
+              {...form.register("password")}
+            />
           </Field>
           <Button type="submit" className="w-full" loading={isSubmitting}>
             Sign in

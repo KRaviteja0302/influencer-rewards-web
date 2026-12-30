@@ -7,7 +7,7 @@ import { LEGAL_PAGES } from "./legal-links";
 import { LegalToc, type TocItem } from "./legal-toc";
 
 /** App name exactly as on the Google Play listing. */
-export const STORE_APP_NAME = "InfluRewards";
+export const STORE_APP_NAME = "GoViral";
 
 /** "5. Campaigns (influencers)" → number 5, text, and an id for links. */
 function parseTitle(title: string): TocItem {

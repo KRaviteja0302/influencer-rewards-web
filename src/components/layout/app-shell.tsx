@@ -37,24 +37,45 @@ function useSidebarCollapsed(): [boolean, (v: boolean) => void] {
 }
 
 function isActive(pathname: string, href: string, exact?: boolean) {
-  return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  return exact
+    ? pathname === href
+    : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavList({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed?: boolean; onNavigate?: () => void }) {
+function NavList({
+  groups,
+  collapsed,
+  onNavigate,
+}: {
+  groups: NavGroup[];
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const { hasPermission, user } = useAuth();
   const visible = groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => !i.permission || (user?.role === "ADMIN" && hasPermission(i.permission))),
+      items: g.items.filter(
+        (i) =>
+          !i.permission ||
+          (user?.role === "ADMIN" && hasPermission(i.permission)),
+      ),
     }))
     .filter((g) => g.items.length > 0);
 
   return (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Main">
+    <nav
+      className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+      aria-label="Main"
+    >
       {visible.map((g) => (
         <div key={g.label} className="space-y-1">
-          {!collapsed && <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p>}
+          {!collapsed && (
+            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {g.label}
+            </p>
+          )}
           {g.items.map((item) => {
             const active = isActive(pathname, item.href, item.exact);
             return (
@@ -86,20 +107,48 @@ function NavList({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collap
 
 function Brand({ collapsed, area }: { collapsed?: boolean; area: string }) {
   return (
-    <div className={cn("flex h-16 items-center gap-2 border-b px-4", collapsed && "justify-center px-0")}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
-      <img src="/assets/images/goviral-logo.webp" alt="GoViral" className="size-9 shrink-0 rounded-lg" />
-      {!collapsed && (
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-semibold">{APP_NAME}</p>
-          <p className="text-xs text-muted-foreground">{area}</p>
+    <div
+      className={cn(
+        "flex h-16 items-center gap-2 border-b px-4",
+        collapsed && "justify-center px-0",
+      )}
+    >
+      {/* eslint-disable @next/next/no-img-element -- small static logos */}
+      {collapsed ? (
+        <img
+          src="/assets/images/goviral-logo.webp"
+          alt={APP_NAME}
+          className="size-9 shrink-0 rounded-lg"
+        />
+      ) : (
+        <div className="min-w-0">
+          <img
+            src="/assets/images/goviral-logo-light.webp"
+            alt={APP_NAME}
+            className="h-9 w-auto dark:hidden"
+          />
+          <img
+            src="/assets/images/goviral-logo-dark.webp"
+            alt={APP_NAME}
+            className="hidden h-9 w-auto dark:block"
+          />
+          <p className="mt-0.5 text-xs text-muted-foreground">{area}</p>
         </div>
       )}
+      {/* eslint-enable @next/next/no-img-element */}
     </div>
   );
 }
 
-export function AppShell({ nav, area, children }: { nav: NavGroup[]; area: string; children: React.ReactNode }) {
+export function AppShell({
+  nav,
+  area,
+  children,
+}: {
+  nav: NavGroup[];
+  area: string;
+  children: React.ReactNode;
+}) {
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
@@ -131,8 +180,12 @@ export function AppShell({ nav, area, children }: { nav: NavGroup[]; area: strin
       {/* Mobile sidebar */}
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-72 gap-0 bg-sidebar p-0">
-          <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="sr-only">Main navigation links</DialogPrimitive.Description>
+          <DialogPrimitive.Title className="sr-only">
+            Navigation
+          </DialogPrimitive.Title>
+          <DialogPrimitive.Description className="sr-only">
+            Main navigation links
+          </DialogPrimitive.Description>
           <Brand area={area} />
           <NavList groups={nav} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
@@ -141,12 +194,20 @@ export function AppShell({ nav, area, children }: { nav: NavGroup[]; area: strin
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           leading={
-            <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              aria-label="Open navigation"
+              onClick={() => setMobileOpen(true)}
+            >
               <Menu />
             </Button>
           }
         />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
       </div>
     </div>
   );
