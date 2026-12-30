@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
+import { siteFontClass } from "@/components/site/site-fonts";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteMotion } from "@/components/site/site-motion";
 import {
@@ -21,20 +21,6 @@ import {
   SITE_URL,
 } from "@/lib/site";
 import "./site.css";
-
-const heading = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  style: ["normal", "italic"],
-  variable: "--font-gv-head",
-  display: "swap",
-});
-const body = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-gv-body",
-  display: "swap",
-});
 
 const TITLE = `${SITE_NAME} | Digital Marketing & Social Media Solutions`;
 const DESCRIPTION =
@@ -68,7 +54,7 @@ export default async function HomePage() {
     getSiteYear(),
   ]);
   return (
-    <div className={`gv ${heading.variable} ${body.variable} min-h-dvh`}>
+    <div className={`gv ${siteFontClass} min-h-dvh`}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2"

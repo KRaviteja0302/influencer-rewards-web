@@ -15,7 +15,9 @@ export function LegalToc({ items }: { items: TocItem[] }) {
 
   React.useEffect(() => {
     const onScroll = () => {
-      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const atEnd =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 4;
       let current = items[0]?.id;
       for (const { id } of items) {
         const top = document.getElementById(id)?.getBoundingClientRect().top;
@@ -38,10 +40,21 @@ export function LegalToc({ items }: { items: TocItem[] }) {
               aria-current={on ? "location" : undefined}
               className={cn(
                 "flex gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-5 transition-colors hover:bg-accent hover:text-foreground",
-                on ? "bg-accent font-medium text-foreground" : "text-muted-foreground",
+                on
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground",
               )}
             >
-              {s.number && <span className={cn("w-4 shrink-0 text-right tabular-nums", on && "text-primary")}>{s.number}</span>}
+              {s.number && (
+                <span
+                  className={cn(
+                    "w-4 shrink-0 text-right tabular-nums",
+                    on && "text-primary",
+                  )}
+                >
+                  {s.number}
+                </span>
+              )}
               {s.text}
             </a>
           </li>
@@ -53,12 +66,17 @@ export function LegalToc({ items }: { items: TocItem[] }) {
   return (
     <>
       <details className="rounded-xl border bg-card lg:hidden print:hidden">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">On this page</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+          On this page
+        </summary>
         <nav aria-label="On this page" className="border-t p-2">
           {list(false)}
         </nav>
       </details>
-      <nav aria-label="Contents" className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start overflow-y-auto lg:block print:hidden">
+      <nav
+        aria-label="Contents"
+        className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] self-start overflow-y-auto lg:block print:hidden"
+      >
         <p className="mb-2 px-2.5 text-sm font-medium">On this page</p>
         {list(true)}
       </nav>

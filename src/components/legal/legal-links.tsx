@@ -8,9 +8,16 @@ export const LEGAL_PAGES = [
 
 export function LegalLinks() {
   return (
-    <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+    <nav
+      aria-label="Legal"
+      className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm"
+    >
       {LEGAL_PAGES.map((l) => (
-        <Link key={l.href} href={l.href} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        <Link
+          key={l.href}
+          href={l.href}
+          className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
           {l.label}
         </Link>
       ))}

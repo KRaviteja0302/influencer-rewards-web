@@ -5,7 +5,7 @@ import { ContactDetails } from "@/components/legal/contact-details";
 import { Bullets, LegalPage, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
+  title: { absolute: "Privacy Policy | GoViral PVT LTD" },
   description: `Privacy Policy of the ${STORE_APP_NAME} app.`,
 };
 

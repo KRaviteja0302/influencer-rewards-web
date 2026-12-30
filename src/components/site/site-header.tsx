@@ -2,10 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SITE_NAV } from "@/lib/site-info";
 import { LogoMark } from "./site-icons";
 
 export function SiteHeader() {
+  // On other pages (Terms, Privacy) the menu goes back to the home page: /#services.
+  const base = usePathname() === "/" ? "" : "/";
   const [scrolled, setScrolled] = React.useState(false);
   const [open, setOpen] = React.useState(false);
 
@@ -34,7 +37,7 @@ export function SiteHeader() {
     >
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-5 lg:px-8">
         <a
-          href="#home"
+          href={base ? "/" : "#home"}
           className="flex items-center gap-2.5"
           onClick={() => setOpen(false)}
         >
@@ -51,7 +54,7 @@ export function SiteHeader() {
           {SITE_NAV.map((n) => (
             <a
               key={n.href}
-              href={n.href}
+              href={base + n.href}
               className="gv-link text-[15px] font-medium text-[var(--gv-text)] hover:text-[var(--gv-purple)]"
             >
               {n.label}
@@ -63,7 +66,10 @@ export function SiteHeader() {
           <Link href="/login" className="gv-btn gv-btn-ghost !px-5 !py-2.5">
             Login
           </Link>
-          <a href="#contact" className="gv-btn gv-btn-primary !px-5 !py-2.5">
+          <a
+            href={`${base}#contact`}
+            className="gv-btn gv-btn-primary !px-5 !py-2.5"
+          >
             Get Started
           </a>
         </div>
@@ -104,7 +110,7 @@ export function SiteHeader() {
             {SITE_NAV.map((n, i) => (
               <a
                 key={n.href}
-                href={n.href}
+                href={base + n.href}
                 onClick={() => setOpen(false)}
                 className="rounded-xl px-3 py-3 text-base font-medium transition-all duration-300 hover:bg-[var(--gv-lavender)]"
                 style={{
@@ -121,7 +127,7 @@ export function SiteHeader() {
                 Login
               </Link>
               <a
-                href="#contact"
+                href={`${base}#contact`}
                 className="gv-btn gv-btn-primary"
                 onClick={() => setOpen(false)}
               >

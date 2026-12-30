@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { DeleteForm } from "./delete-form";
 
 export const metadata: Metadata = {
-  title: "Delete account",
+  title: { absolute: "Delete account | GoViral PVT LTD" },
   description: `Ask ${STORE_APP_NAME} to delete your account and data.`,
 };
 

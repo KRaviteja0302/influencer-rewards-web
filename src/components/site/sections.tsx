@@ -3,25 +3,12 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   CheckCircle2,
-  Clapperboard,
-  Eye,
-  Handshake,
-  Heart,
-  Lightbulb,
-  ListChecks,
   Mail,
   MapPin,
-  Megaphone,
   MessageCircle,
   Phone,
-  Rocket,
   Sparkles,
-  Star,
-  ThumbsUp,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import type { SiteContent, SiteFaq } from "@/lib/site";
 import { SITE_NAME, SITE_NAV } from "@/lib/site-info";
@@ -31,9 +18,9 @@ import {
   GoogleIcon,
   InstagramIcon,
   LogoMark,
+  Pic,
   PlayIcon,
   Sparkle,
-  ThumbIcon,
   YouTubeIcon,
 } from "./site-icons";
 
@@ -130,44 +117,6 @@ function Floating({
   );
 }
 
-/** Drawn phone with a post on it. Shown until the admin uploads a hero picture. */
-function PhoneArt() {
-  return (
-    <div className="relative mx-auto w-[210px] rounded-[38px] bg-[#1d1440] p-2.5 shadow-[0_40px_70px_-30px_rgb(60_10_140/0.8)] sm:w-[240px]">
-      <div className="overflow-hidden rounded-[30px] bg-white">
-        <div className="flex items-center gap-2 px-4 pb-2 pt-5">
-          <div
-            className="size-8 rounded-full"
-            style={{ background: "var(--gv-grad)" }}
-          />
-          <div className="flex-1 space-y-1">
-            <div className="h-2 w-20 rounded bg-[#e9e3f7]" />
-            <div className="h-2 w-12 rounded bg-[#f1edf9]" />
-          </div>
-        </div>
-        <div
-          className="relative mx-3 grid aspect-[4/5] place-items-center overflow-hidden rounded-2xl"
-          style={{
-            background: "linear-gradient(160deg,#c084fc,#7c14f5 55%,#ec09b5)",
-          }}
-        >
-          <PlayIcon className="size-16 opacity-95" />
-          <Sparkle className="gv-sparkle absolute left-5 top-6 size-4 text-white" />
-          <Sparkle
-            className="gv-sparkle absolute bottom-8 right-6 size-3 text-[var(--gv-yellow)]"
-            style={{ "--delay": "1s" } as React.CSSProperties}
-          />
-        </div>
-        <div className="flex items-center gap-3 px-4 py-3 text-[#ec09b5]">
-          <Heart className="size-5 fill-current" />
-          <MessageCircle className="size-5 text-[var(--gv-text-2)]" />
-          <div className="ml-auto h-2 w-14 rounded bg-[#e9e3f7]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function Hero({ site }: { site: SiteContent }) {
   return (
     <section
@@ -240,79 +189,58 @@ export function Hero({ site }: { site: SiteContent }) {
           </ul>
         </div>
 
-        <div className="relative mx-auto h-[380px] w-full max-w-[520px] sm:h-[480px]">
-          <div className="gv-orbit absolute left-1/2 top-1/2 size-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-[400px]" />
-          <div className="absolute left-1/2 top-1/2 size-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 blur-2xl sm:size-[300px]" />
+        <div className="relative mx-auto w-full max-w-[600px]">
+          <div className="absolute inset-[12%] rounded-full bg-white/50 blur-3xl" />
           <div
-            className="gv-parallax absolute inset-0 grid place-items-center"
-            style={{ "--depth": "-8px" } as React.CSSProperties}
+            className="gv-parallax relative"
+            style={{ "--depth": "-10px" } as React.CSSProperties}
           >
-            {site.heroImageUrl ? (
+            <div
+              className="gv-float"
+              style={{ "--dur": "7s", "--rot": "0deg" } as React.CSSProperties}
+            >
               <img
-                src={site.heroImageUrl}
-                alt="GoViral content creator"
-                className="max-h-full w-auto object-contain drop-shadow-[0_30px_40px_rgb(60_10_140/0.35)]"
+                src={site.heroImageUrl || "/assets/images/hero-creator.webp"}
+                alt="GoViral content creator with Instagram, YouTube, Google and Facebook icons"
+                width={1200}
+                height={895}
+                className="h-auto w-full object-contain drop-shadow-[0_30px_40px_rgb(60_10_140/0.3)]"
                 fetchPriority="high"
+                style={{
+                  maskImage:
+                    "linear-gradient(to bottom, #000 78%, transparent 99%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, #000 78%, transparent 99%)",
+                }}
               />
-            ) : (
-              <PhoneArt />
-            )}
+            </div>
           </div>
-          <Floating className="left-[2%] top-[8%]" dur={6} depth={18}>
-            <InstagramIcon className="size-16 sm:size-20" title="Instagram" />
-          </Floating>
           <Floating
-            className="right-[2%] top-[4%]"
-            dur={7}
-            delay={0.6}
-            rot={-6}
-            depth={22}
-          >
-            <YouTubeIcon className="size-16 sm:size-20" title="YouTube" />
-          </Floating>
-          <Floating
-            className="left-[0%] bottom-[16%]"
-            dur={6.5}
-            delay={1.1}
-            depth={12}
-          >
-            <GoogleIcon className="size-14 sm:size-16" title="Google" />
-          </Floating>
-          <Floating
-            className="right-[4%] bottom-[12%]"
+            className="-left-2 bottom-[6%] hidden sm:block"
             dur={5.5}
-            delay={0.3}
-            rot={-8}
-            depth={16}
+            delay={0.4}
+            depth={24}
           >
-            <FacebookIcon className="size-14 sm:size-[72px]" title="Facebook" />
+            <Pic name="review-stars" className="size-16 lg:size-20" />
           </Floating>
           <Floating
-            className="left-[18%] top-[46%] hidden sm:block"
-            dur={5}
-            delay={1.6}
-            depth={26}
-          >
-            <ThumbIcon className="size-11" />
-          </Floating>
-          <Floating
-            className="right-[14%] top-[44%] hidden sm:block"
+            className="-right-1 top-[2%] hidden sm:block"
             dur={6}
-            delay={0.9}
-            rot={10}
-            depth={30}
+            delay={1}
+            rot={-8}
+            depth={28}
           >
-            <PlayIcon className="size-11" />
+            <Pic name="lightning" className="size-12 lg:size-14" />
           </Floating>
           {[
-            ["left-[30%] top-[6%]", "0s", "size-4 text-white"],
+            ["left-[30%] top-[2%]", "0s", "size-4 text-white"],
             [
-              "right-[26%] bottom-[4%]",
+              "right-[22%] bottom-[2%]",
               "0.8s",
               "size-5 text-[var(--gv-yellow)]",
             ],
-            ["left-[10%] top-[34%]", "1.6s", "size-3 text-[var(--gv-pink)]"],
-            ["right-[6%] top-[34%]", "2.2s", "size-3.5 text-white"],
+            ["left-[4%] top-[30%]", "1.6s", "size-3 text-[var(--gv-pink)]"],
+            ["right-[2%] top-[40%]", "2.2s", "size-3.5 text-white"],
           ].map(([pos, delay, cls]) => (
             <Sparkle
               key={pos}
@@ -408,26 +336,22 @@ const STEPS = [
   {
     title: "Connect With Us",
     text: "Discuss your business and marketing goals.",
-    Icon: Handshake,
-    grad: "linear-gradient(135deg,#c084fc,#7c14f5)",
+    pic: "handshake",
   },
   {
     title: "Plan Your Campaign",
     text: "Create a strategy tailored to your audience.",
-    Icon: Megaphone,
-    grad: "linear-gradient(135deg,#f472b6,#ec09b5)",
+    pic: "megaphone-blue",
   },
   {
     title: "Launch & Promote",
     text: "Execute creative campaigns across selected platforms.",
-    Icon: ListChecks,
-    grad: "linear-gradient(135deg,#a78bfa,#6200d9)",
+    pic: "checklist",
   },
   {
     title: "Track & Grow",
     text: "Monitor campaign performance and improve results.",
-    Icon: TrendingUp,
-    grad: "linear-gradient(135deg,#34d399,#16c784)",
+    pic: "target",
   },
 ];
 
@@ -444,30 +368,43 @@ export function HowItWorks() {
           />
           <ol className="relative grid gap-10 lg:grid-cols-4 lg:gap-6">
             <div
-              className="gv-dash absolute left-[12.5%] right-[12.5%] top-12 hidden h-0.5 lg:block"
+              className="gv-dash absolute left-[12.5%] right-[12.5%] top-14 hidden h-0.5 lg:block"
               aria-hidden
             />
             <div
-              className="absolute bottom-10 left-12 top-12 w-0.5 bg-[linear-gradient(var(--gv-violet)_50%,transparent_50%)] bg-[length:2px_14px] lg:hidden"
+              className="absolute bottom-10 left-14 top-14 w-0.5 bg-[linear-gradient(var(--gv-violet)_50%,transparent_50%)] bg-[length:2px_14px] lg:hidden"
               aria-hidden
             />
-            {STEPS.map(({ title, text, Icon, grad }, i) => (
+            {STEPS.map(({ title, text, pic }, i) => (
               <li
                 key={title}
                 className="relative flex gap-5 lg:flex-col lg:items-center lg:text-center"
                 {...reveal(i * 0.15, "zoom")}
               >
-                <div
-                  className="relative z-10 grid size-24 shrink-0 place-items-center rounded-[28px] text-white shadow-[0_18px_30px_-14px_rgb(98_0_217/0.6)]"
-                  style={{ background: grad }}
-                >
-                  <div className="absolute inset-x-3 top-2 h-8 rounded-2xl bg-white/25" />
-                  <Icon className="relative size-10" strokeWidth={1.8} />
-                  <span className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-full bg-white text-sm font-extrabold text-[var(--gv-purple)] shadow">
+                <div className="gv-card relative z-10 grid size-28 shrink-0 place-items-center !rounded-[30px]">
+                  <div
+                    className="gv-card-icon gv-float"
+                    style={
+                      {
+                        "--dur": `${5 + i * 0.5}s`,
+                        "--delay": `${i * 0.3}s`,
+                        "--rot": "0deg",
+                      } as React.CSSProperties
+                    }
+                  >
+                    <Pic
+                      name={pic}
+                      className="size-20 drop-shadow-[0_10px_12px_rgb(60_10_120/0.25)]"
+                    />
+                  </div>
+                  <span
+                    className="absolute -right-2 -top-2 grid size-8 place-items-center rounded-full text-sm font-extrabold text-white shadow"
+                    style={{ background: "var(--gv-grad)" }}
+                  >
                     {i + 1}
                   </span>
                 </div>
-                <div className="pt-2">
+                <div className="pt-3">
                   <h3 className="text-lg font-extrabold">{title}</h3>
                   <p className="mt-1.5 text-[15px] text-[var(--gv-text-2)]">
                     {text}
@@ -490,33 +427,33 @@ const CAMPAIGNS = [
     title: "Instagram Campaigns",
     text: "Eye-catching posts and Reels that people love to share.",
     bg: "linear-gradient(150deg,#fdf2f8,#fbcfe8)",
-    Logo: InstagramIcon,
-    art: [Heart, Heart, Sparkles],
-    tint: "#ec4899",
+    main: "phone-post",
+    logo: "instagram-3d",
+    extra: "thumbs-up",
   },
   {
     title: "YouTube Video Promotion",
     text: "Help the right viewers find and enjoy your videos.",
     bg: "linear-gradient(150deg,#fff1f2,#fecaca)",
-    Logo: YouTubeIcon,
-    art: [Clapperboard, Eye, Sparkles],
-    tint: "#dc2626",
+    main: "clapperboard",
+    logo: "youtube-3d",
+    extra: "play-3d",
   },
   {
     title: "Google Reputation Management",
     text: "Ask happy customers for honest feedback and reply to every review.",
     bg: "linear-gradient(150deg,#ecfdf5,#bbf7d0)",
-    Logo: GoogleIcon,
-    art: [Star, MessageCircle, Star],
-    tint: "#f59e0b",
+    main: "review-stars",
+    logo: "google-3d",
+    extra: "shield-green",
   },
   {
     title: "Facebook Brand Promotion",
     text: "Build a friendly community around your page.",
     bg: "linear-gradient(150deg,#eff6ff,#bfdbfe)",
-    Logo: FacebookIcon,
-    art: [ThumbsUp, Users, Heart],
-    tint: "#2563eb",
+    main: "thumbs-up",
+    logo: "facebook-3d",
+    extra: "user-add",
   },
 ];
 
@@ -536,37 +473,53 @@ export function Campaigns() {
         }
       />
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        {CAMPAIGNS.map(({ title, text, bg, Logo, art, tint }, i) => (
+        {CAMPAIGNS.map(({ title, text, bg, main, logo, extra }, i) => (
           <div key={title} {...reveal(i * 0.1)}>
             <article className="gv-card flex h-full flex-col overflow-hidden">
               <div
-                className="relative grid h-44 place-items-center"
+                className="relative grid h-48 place-items-center"
                 style={{ background: bg }}
               >
-                <div className="gv-card-icon gv-icon3d">
-                  <Logo className="size-20" />
-                </div>
-                {art.map((A, j) => (
+                <div className="gv-card-icon">
                   <div
-                    key={j}
-                    className="gv-float absolute grid size-10 place-items-center rounded-2xl bg-white/80 shadow-sm"
+                    className="gv-float"
                     style={
                       {
-                        color: tint,
-                        left: ["12%", "72%", "20%"][j],
-                        top: ["16%", "24%", "64%"][j],
-                        "--dur": `${4.5 + j}s`,
-                        "--delay": `${j * 0.5}s`,
-                        "--rot": "8deg",
+                        "--dur": `${5.5 + i * 0.4}s`,
+                        "--rot": "0deg",
                       } as React.CSSProperties
                     }
                   >
-                    <A
-                      className="size-5"
-                      fill={A === Heart || A === Star ? "currentColor" : "none"}
+                    <Pic
+                      name={main}
+                      className="size-32 drop-shadow-[0_16px_18px_rgb(60_10_120/0.25)]"
                     />
                   </div>
-                ))}
+                </div>
+                <div
+                  className="gv-float absolute left-4 top-4"
+                  style={
+                    {
+                      "--dur": "5s",
+                      "--delay": "0.4s",
+                      "--rot": "-6deg",
+                    } as React.CSSProperties
+                  }
+                >
+                  <Pic name={logo} className="size-12 drop-shadow-md" />
+                </div>
+                <div
+                  className="gv-float absolute bottom-4 right-4"
+                  style={
+                    {
+                      "--dur": "6s",
+                      "--delay": "1s",
+                      "--rot": "8deg",
+                    } as React.CSSProperties
+                  }
+                >
+                  <Pic name={extra} className="size-11 drop-shadow-md" />
+                </div>
               </div>
               <div className="flex flex-1 flex-col p-6">
                 <h3 className="text-lg font-extrabold">{title}</h3>
@@ -594,30 +547,22 @@ const WHY = [
   {
     title: "Creative Strategies",
     text: "Fresh ideas made for your brand.",
-    Icon: Lightbulb,
-    color: "#f59e0b",
-    bg: "#fef3c7",
+    pic: "lightning",
   },
   {
     title: "Audience-Focused Marketing",
     text: "We reach people who care.",
-    Icon: Users,
-    color: "#7c14f5",
-    bg: "#f3e8ff",
+    pic: "user-add",
   },
   {
     title: "Transparent Process",
     text: "Clear plans and honest updates.",
-    Icon: BarChart3,
-    color: "#16c784",
-    bg: "#dcfce7",
+    pic: "shield-purple",
   },
   {
     title: "Brand Collaborations",
     text: "Work with creators who fit you.",
-    Icon: Rocket,
-    color: "#ec09b5",
-    bg: "#fce7f3",
+    pic: "handshake",
   },
 ];
 
@@ -631,22 +576,17 @@ export function WhyUs() {
           </>
         }
       />
-      <div
-        className="grid grid-cols-2 gap-y-8 rounded-3xl bg-white p-6 shadow-[0_20px_50px_-35px_rgb(60_20_120/0.5)] sm:p-8 lg:grid-cols-4 lg:divide-x lg:divide-[#ede7f8]"
-        {...reveal()}
-      >
-        {WHY.map(({ title, text, Icon, color, bg }, i) => (
+      <div className="grid grid-cols-2 gap-y-8 rounded-3xl bg-white p-6 shadow-[0_20px_50px_-35px_rgb(60_20_120/0.5)] sm:p-8 lg:grid-cols-4 lg:divide-x lg:divide-[#ede7f8]">
+        {WHY.map(({ title, text, pic }, i) => (
           <div
             key={title}
-            className="flex flex-col items-center px-3 text-center lg:px-6"
+            className="group flex flex-col items-center px-3 text-center lg:px-6"
             {...reveal(i * 0.08)}
           >
-            <div
-              className="mb-4 grid size-14 place-items-center rounded-2xl"
-              style={{ background: bg, color }}
-            >
-              <Icon className="size-7" />
-            </div>
+            <Pic
+              name={pic}
+              className="mb-3 size-16 transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-[-6deg] sm:size-20"
+            />
             <h3 className="text-base font-extrabold sm:text-lg">{title}</h3>
             <p className="mt-1.5 text-sm text-[var(--gv-text-2)]">{text}</p>
           </div>
@@ -659,8 +599,14 @@ export function WhyUs() {
 // ───────────────────────────── About ─────────────────────────────
 
 function AboutArt() {
+  const fl = (dur: number, delay = 0, rot = 6) =>
+    ({
+      "--dur": `${dur}s`,
+      "--delay": `${delay}s`,
+      "--rot": `${rot}deg`,
+    }) as React.CSSProperties;
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[420px]">
+    <div className="relative mx-auto aspect-square w-full max-w-[440px]">
       <div
         className="absolute inset-[8%] rounded-full"
         style={{
@@ -668,56 +614,35 @@ function AboutArt() {
             "radial-gradient(circle at 40% 35%,#f3e8ff,#d8b4fe 60%,#c084fc)",
         }}
       />
-      <div
-        className="gv-float gv-icon3d absolute left-[14%] top-[24%]"
-        style={{ "--dur": "6s", "--rot": "-6deg" } as React.CSSProperties}
-      >
-        <div
-          className="grid size-36 place-items-center rounded-[36px] text-white sm:size-44"
-          style={{ background: "var(--gv-grad)" }}
-        >
-          <Megaphone className="size-20 sm:size-24" strokeWidth={1.5} />
+      <div className="absolute left-[8%] top-[22%] w-[58%]">
+        <div className="gv-float" style={fl(6, 0, -4)}>
+          <Pic
+            name="megaphone"
+            className="w-full drop-shadow-[0_24px_24px_rgb(60_10_120/0.35)]"
+          />
         </div>
       </div>
-      <div
-        className="gv-float gv-icon3d absolute right-[8%] top-[14%]"
-        style={{ "--dur": "7s", "--delay": "0.5s" } as React.CSSProperties}
-      >
-        <div className="flex h-28 w-32 items-end gap-2 rounded-3xl bg-white p-4 shadow-lg">
-          {[40, 62, 50, 85].map((h, i) => (
-            <div
-              key={i}
-              className="flex-1 rounded-md"
-              style={{
-                height: `${h}%`,
-                background: i === 3 ? "var(--gv-grad)" : "#e9ddfb",
-              }}
-            />
-          ))}
+      <div className="absolute right-[6%] top-[10%] w-[30%]">
+        <div className="gv-float" style={fl(7, 0.5)}>
+          <Pic
+            name="phone-post"
+            className="w-full drop-shadow-[0_16px_18px_rgb(60_10_120/0.3)]"
+          />
         </div>
       </div>
-      <div className="absolute bottom-[10%] right-[12%]">
-        <div
-          className="gv-float gv-icon3d"
-          style={{ "--dur": "5.5s", "--delay": "1s" } as React.CSSProperties}
-        >
-          <InstagramIcon className="size-16" />
+      <div className="absolute bottom-[8%] right-[10%] w-[20%]">
+        <div className="gv-float" style={fl(5.5, 1)}>
+          <Pic name="instagram-3d" className="w-full drop-shadow-lg" />
         </div>
       </div>
-      <div className="absolute bottom-[6%] left-[22%]">
-        <div
-          className="gv-float gv-icon3d"
-          style={{ "--dur": "6.5s", "--delay": "0.3s" } as React.CSSProperties}
-        >
-          <YouTubeIcon className="size-16" />
+      <div className="absolute bottom-[4%] left-[22%] w-[20%]">
+        <div className="gv-float" style={fl(6.5, 0.3)}>
+          <Pic name="youtube-3d" className="w-full drop-shadow-lg" />
         </div>
       </div>
-      <div className="absolute right-[40%] top-[4%]">
-        <div
-          className="gv-float gv-icon3d"
-          style={{ "--dur": "5s" } as React.CSSProperties}
-        >
-          <ThumbIcon className="size-12" />
+      <div className="absolute right-[38%] top-[2%] w-[15%]">
+        <div className="gv-float" style={fl(5)}>
+          <Pic name="thumbs-up" className="w-full drop-shadow-lg" />
         </div>
       </div>
       <Sparkle className="gv-sparkle absolute left-[6%] top-[8%] size-5 text-[var(--gv-pink)]" />
@@ -820,10 +745,13 @@ export function Contact({ site }: { site: SiteContent }) {
         />
         <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr_auto]">
           <div
-            className="gv-float gv-icon3d mx-auto hidden size-32 place-items-center rounded-[36px] bg-white/20 sm:grid"
+            className="gv-float mx-auto hidden w-36 sm:block lg:w-44"
             style={{ "--dur": "5s", "--rot": "-8deg" } as React.CSSProperties}
           >
-            <Megaphone className="size-16" strokeWidth={1.6} />
+            <Pic
+              name="megaphone"
+              className="w-full drop-shadow-[0_20px_24px_rgb(40_0_90/0.45)]"
+            />
           </div>
           <div className="text-center lg:text-left">
             <h2 className="text-[26px] font-extrabold leading-tight sm:text-[34px] lg:text-[40px]">
@@ -938,10 +866,13 @@ export function Footer({
   site,
   hasFaq,
   year,
+  base = "",
 }: {
   site: SiteContent;
   hasFaq: boolean;
   year: number;
+  /** "/" on other pages, so #services becomes /#services. */
+  base?: string;
 }) {
   const social = [
     { href: site.instagramUrl, label: "Instagram", Icon: InstagramIcon },
@@ -977,7 +908,7 @@ export function Footer({
             SITE_NAV[4]!,
           ].map((n) => (
             <li key={n.href}>
-              <a href={n.href} className={linkCls}>
+              <a href={base + n.href} className={linkCls}>
                 {n.label === "Contact" ? "Contact Us" : n.label}
               </a>
             </li>
@@ -994,6 +925,11 @@ export function Footer({
               Privacy Policy
             </Link>
           </li>
+          <li>
+            <Link href="/delete-account" className={linkCls}>
+              Delete account
+            </Link>
+          </li>
           {site.refundUrl && (
             <li>
               <a href={site.refundUrl} className={linkCls}>
@@ -1004,13 +940,13 @@ export function Footer({
         </FooterCol>
         <FooterCol title="Support">
           <li>
-            <a href="#contact-form" className={linkCls}>
+            <a href={`${base}#contact-form`} className={linkCls}>
               Contact Us
             </a>
           </li>
           {hasFaq && (
             <li>
-              <a href="#faq" className={linkCls}>
+              <a href={`${base}#faq`} className={linkCls}>
                 FAQs
               </a>
             </li>

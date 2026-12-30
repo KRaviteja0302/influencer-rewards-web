@@ -5,7 +5,7 @@ import { ContactDetails } from "@/components/legal/contact-details";
 import { Bullets, LegalPage, RefundExample, Section, STORE_APP_NAME } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions",
+  title: { absolute: "Terms & Conditions | GoViral PVT LTD" },
   description: `Terms & Conditions of the ${STORE_APP_NAME} app.`,
 };
 
